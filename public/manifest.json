@@ -4,8 +4,8 @@
   "description": "Live railway gate status, next train crossing time, Hosur weather, and Thally Road traffic near Sishya School.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#0f172a",
+  "background_color": "#050811",
+  "theme_color": "#050811",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -13,6 +13,22 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Report Gate Status",
+      "short_name": "Check-in",
+      "description": "Quick 1-tap Gate Closed or Gate Open update",
+      "url": "/?action=checkin",
+      "icons": [{ "src": "/icon.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Next Trains & Schedule",
+      "short_name": "Trains",
+      "description": "View today's HSRA trains and crossing windows",
+      "url": "/?action=trains",
+      "icons": [{ "src": "/icon.svg", "sizes": "any" }]
     }
   ]
 }

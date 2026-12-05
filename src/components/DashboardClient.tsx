@@ -1,11 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { GateDashboardPayload, Locale } from '@/types/gate';
+import type { GateDashboardPayload, Locale, TrainSchedule } from '@/types/gate';
+import hsraScheduleJson from '@/data/hsra-schedule.json';
+import {
+  buildTimeline,
+  computeTrainCrossings,
+  mergeClosureWindows,
+} from '@/lib/engine/crossing-windows';
+import { fuseGateSignals } from '@/lib/engine/gate-fusion';
+import { generateCommuteVerdict } from '@/lib/engine/verdict';
 import { TRANSLATIONS } from '@/lib/i18n/translations';
 import { HeaderBar } from './HeaderBar';
 import { DetailSheet } from './DetailSheet';
 import { AnimatedBackground } from './AnimatedBackground';
+import { PwaStatusBanner } from './PwaStatusBanner';
 import { GateHeroTile, GateSignalDetail } from './bento/GateHeroTile';
 import { NextTrainTile } from './bento/NextTrainTile';
 import { TrafficTile } from './bento/TrafficTile';
@@ -37,16 +46,58 @@ type ActiveSheet =
   | null;
 
 const AUTO_REFRESH_MS = 60 * 1000;
+const BUNDLED_SCHEDULES = hsraScheduleJson as TrainSchedule[];
 
 export function DashboardClient({ initialPayload }: DashboardClientProps) {
   const [data, setData] = useState<GateDashboardPayload>(initialPayload);
   const [locale, setLocale] = useState<Locale>('en');
   const [isDark, setIsDark] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isOffline, setIsOffline] = useState(false);
   const [secondsSinceUpdate, setSecondsSinceUpdate] = useState(0);
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
   const onlineCount = useGatePresence(data.gate.id);
   const { reportCount, recordContribution } = useCommuterImpact();
+
+  const computeOfflineFallback = useCallback(
+    (basePayload: GateDashboardPayload, targetGateId?: string): GateDashboardPayload => {
+      const now = new Date();
+      const gate =
+        basePayload.allGates.find((g) => g.id === (targetGateId ?? basePayload.gate.id)) ??
+        basePayload.gate;
+      const { allCrossings, todayCrossings } = computeTrainCrossings(
+        gate,
+        BUNDLED_SCHEDULES,
+        {},
+        now
+      );
+      const mergedWindows = mergeClosureWindows(allCrossings);
+      const timeline6h = buildTimeline(mergedWindows, now, 6);
+      const fusion = fuseGateSignals({
+        mergedWindows,
+        allCrossings,
+        reports: [],
+        traffic: null,
+        now,
+      });
+      const verdict = generateCommuteVerdict({
+        fusion,
+        traffic: null,
+        weather: basePayload.weather,
+      });
+      return {
+        ...basePayload,
+        gate,
+        fusion,
+        verdict,
+        timeline6h,
+        todayTrains: todayCrossings,
+        recentReports: [],
+        updatedAt: now.toISOString(),
+      };
+    },
+    []
+  );
 
   // Hydrate saved locale & theme preferences on mount
   useEffect(() => {
@@ -63,6 +114,13 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
       const dark = savedTheme ? savedTheme === 'dark' : prefersDark;
       setIsDark(dark);
       document.documentElement.classList.toggle('dark', dark);
+
+      // Handle PWA manifest shortcut deep links (?action=checkin or ?action=trains)
+      const params = new URLSearchParams(window.location.search);
+      const action = params.get('action');
+      if (action === 'checkin' || action === 'trains' || action === 'timeline') {
+        setActiveSheet(action);
+      }
     } catch {
       // Ignore storage errors
     }
@@ -107,12 +165,21 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
           const next: GateDashboardPayload = await res.json();
           setData(next);
           setSecondsSinceUpdate(0);
+          return;
         }
+        if (isOffline) {
+          setData((prev) => computeOfflineFallback(prev, gateIdToFetch));
+          setSecondsSinceUpdate(0);
+        }
+      } catch {
+        // Offline or poor-signal fallback: recompute live timetable countdown locally
+        setData((prev) => computeOfflineFallback(prev, gateIdToFetch));
+        setSecondsSinceUpdate(0);
       } finally {
         setIsRefreshing(false);
       }
     },
-    [data.gate.id]
+    [data.gate.id, isOffline, computeOfflineFallback]
   );
 
   const handleSelectGate = useCallback(
@@ -228,6 +295,11 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
           secondsSinceUpdate={secondsSinceUpdate}
           isRefreshing={isRefreshing}
           onRefresh={() => void fetchLatest(true)}
+        />
+
+        <PwaStatusBanner
+          locale={locale}
+          onOnlineStatusChange={setIsOffline}
         />
 
         {/* Single-Viewport Liquid Glass Bento Grid */}
