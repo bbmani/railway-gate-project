@@ -22,6 +22,9 @@ export function TimelineTile({
     segments.reduce((acc, s) => acc + s.durationMinutes, 0)
   );
   const closureCount = segments.filter((s) => s.type === 'CLOSED').length;
+  const multiTrainBlocks = segments.filter(
+    (s) => s.type === 'CLOSED' && s.trains.length >= 2
+  ).length;
   const nextClosed = segments.find((s) => s.type === 'CLOSED') ?? null;
 
   return (
@@ -51,7 +54,16 @@ export function TimelineTile({
           </div>
         </div>
 
-        <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5" />
+        <div className="flex items-center gap-1.5">
+          {multiTrainBlocks > 0 && (
+            <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-500/25 dark:bg-amber-400/20 dark:text-amber-300">
+              {locale === 'ta'
+                ? `${multiTrainBlocks} நீண்ட மூடல்`
+                : `${multiTrainBlocks} back-to-back`}
+            </span>
+          )}
+          <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5" />
+        </div>
       </div>
 
       {/* Home Assistant style Binary Sensor History Capsule Bar */}

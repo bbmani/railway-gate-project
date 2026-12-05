@@ -224,6 +224,69 @@ describe('4-Signal Gate Status Fusion Engine', () => {
     expect(fusion.primarySource).toBe('commuter');
     expect(fusion.confidence).toBe('HIGH');
   });
+
+  it('flags multi-train back-to-back trap during evening stacked crossing (16378 + 17235)', () => {
+    const now = new Date('2026-12-05T18:02:00+05:30');
+    const { allCrossings } = computeTrainCrossings(lc104, schedules, {}, now);
+    const merged = mergeClosureWindows(allCrossings);
+
+    const fusion = fuseGateSignals({
+      mergedWindows: merged,
+      allCrossings,
+      reports: [],
+      traffic: clearTraffic,
+      now,
+    });
+
+    expect(fusion.state).toBe('CLOSED');
+    expect(fusion.multiTrainTrap).not.toBeNull();
+    expect(fusion.multiTrainTrap!.isActive).toBe(true);
+    expect(fusion.multiTrainTrap!.trainCount).toBeGreaterThanOrEqual(2);
+
+    const verdict = generateCommuteVerdict({
+      fusion,
+      traffic: clearTraffic,
+      weather: null,
+    });
+    expect(verdict.level).toBe('WAIT');
+    expect(verdict.headlineEn.toLowerCase()).toContain('back-to-back');
+  });
+
+  it('estimates post-reopening queue clearance when traffic stays slow right after closure ends', () => {
+    // 20642 closure window ends at 12:12 -> check at 12:15 with slow post-gate traffic
+    const now = new Date('2026-12-05T12:15:00+05:30');
+    const { allCrossings } = computeTrainCrossings(lc104, schedules, {}, now);
+    const merged = mergeClosureWindows(allCrossings);
+
+    const slowTraffic: TrafficSnapshot = {
+      ...clearTraffic,
+      currentSpeedKmh: 14,
+      freeFlowSpeedKmh: 34,
+      congestionRatio: 0.41,
+      currentTravelTimeSec: 95,
+      freeFlowTravelTimeSec: 40,
+    };
+
+    const fusion = fuseGateSignals({
+      mergedWindows: merged,
+      allCrossings,
+      reports: [],
+      traffic: slowTraffic,
+      now,
+    });
+
+    expect(fusion.state).toBe('OPEN');
+    expect(fusion.queueClearance).not.toBeNull();
+    expect(fusion.queueClearance!.estimatedMinutes).toBeGreaterThanOrEqual(3);
+
+    const verdict = generateCommuteVerdict({
+      fusion,
+      traffic: slowTraffic,
+      weather: null,
+    });
+    expect(verdict.level).toBe('CAUTION');
+    expect(verdict.headlineEn.toLowerCase()).toContain('backlog');
+  });
 });
 
 describe('Commute Verdict & Geo Helpers', () => {

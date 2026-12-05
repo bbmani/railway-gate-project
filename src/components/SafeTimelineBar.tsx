@@ -110,6 +110,14 @@ export function SafeTimelineBar({ segments, locale }: SafeTimelineBarProps) {
             </span>
           </div>
 
+          {selected.trains.length >= 2 && (
+            <div className="mt-2 rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-500/25 dark:bg-amber-400/15 dark:text-amber-200">
+              {locale === 'ta'
+                ? `⚠️ ${selected.trains.length} ரயில்கள் அடுத்தடுத்து — இடையில் கேட் திறக்க வாய்ப்பு குறைவு`
+                : `⚠️ Back-to-back ${selected.trains.length} trains — gate likely stays closed between them`}
+            </div>
+          )}
+
           {selected.trains.length > 0 && (
             <div className="mt-2 space-y-1 border-t border-slate-200/80 pt-2 dark:border-slate-700">
               {selected.trains.map((tr) => (

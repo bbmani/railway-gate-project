@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  AlertTriangle,
   Car,
   ChevronRight,
   Clock,
@@ -124,6 +125,28 @@ export function GateHeroTile({
           </p>
           <ChevronRight className="h-4 w-4 shrink-0 text-white/75 transition-transform group-hover:translate-x-0.5" />
         </div>
+
+        {fusion.multiTrainTrap && (
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-amber-300/25 px-2.5 py-1 text-[11px] font-bold text-amber-50 ring-1 ring-amber-200/40 backdrop-blur-sm">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-200" />
+            <span>
+              {locale === 'ta'
+                ? `${fusion.multiTrainTrap.trainCount} ரயில்கள் அடுத்தடுத்து · ~${fusion.multiTrainTrap.durationMinutes} நிமி. நீண்ட மூடல்`
+                : `Back-to-back: ${fusion.multiTrainTrap.trainCount} trains · ~${fusion.multiTrainTrap.durationMinutes}m extended block`}
+            </span>
+          </div>
+        )}
+
+        {!fusion.multiTrainTrap && fusion.queueClearance && (
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-amber-300/25 px-2.5 py-1 text-[11px] font-bold text-amber-50 ring-1 ring-amber-200/40 backdrop-blur-sm">
+            <Car className="h-3.5 w-3.5 shrink-0 text-amber-200" />
+            <span>
+              {locale === 'ta'
+                ? `வரிசை சீராக ~${fusion.queueClearance.estimatedMinutes} நிமி. ஆகும்`
+                : `Clearing post-gate queue (~${fusion.queueClearance.estimatedMinutes}m)`}
+            </span>
+          </div>
+        )}
 
         {rainNote && (
           <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-white/90">

@@ -3,11 +3,15 @@ import type {
   FusionResult,
   GateReport,
   MergedClosureWindow,
+  MultiTrainTrapInfo,
+  QueueClearanceInfo,
   TrafficSnapshot,
 } from '@/types/gate';
 
 const MIN_MS = 60 * 1000;
 const CLOSING_SOON_MINUTES = 15;
+const MULTI_TRAIN_LOOKAHEAD_MIN = 60;
+const POST_CLOSURE_BACKLOG_WINDOW_MIN = 15;
 const TRAFFIC_STALL_SPEED_RATIO = 0.3;
 const TRAFFIC_STALL_TRAVEL_MULTIPLIER = 2.5;
 
@@ -91,6 +95,112 @@ function isTrafficStalled(traffic: TrafficSnapshot | null): boolean {
   );
 }
 
+function detectMultiTrainTrap(
+  activeClosure: MergedClosureWindow | null,
+  nextClosure: MergedClosureWindow | null,
+  nowMs: number
+): MultiTrainTrapInfo | null {
+  if (activeClosure && activeClosure.trains.length >= 2) {
+    const durationMinutes = Math.max(
+      1,
+      Math.round((Date.parse(activeClosure.endIso) - Date.parse(activeClosure.startIso)) / MIN_MS)
+    );
+    return {
+      trainCount: activeClosure.trains.length,
+      durationMinutes,
+      windowStartIso: activeClosure.startIso,
+      windowEndIso: activeClosure.endIso,
+      isActive: true,
+    };
+  }
+
+  if (nextClosure && nextClosure.trains.length >= 2) {
+    const minsAway = (Date.parse(nextClosure.startIso) - nowMs) / MIN_MS;
+    if (minsAway <= MULTI_TRAIN_LOOKAHEAD_MIN) {
+      const durationMinutes = Math.max(
+        1,
+        Math.round((Date.parse(nextClosure.endIso) - Date.parse(nextClosure.startIso)) / MIN_MS)
+      );
+      return {
+        trainCount: nextClosure.trains.length,
+        durationMinutes,
+        windowStartIso: nextClosure.startIso,
+        windowEndIso: nextClosure.endIso,
+        isActive: false,
+      };
+    }
+  }
+
+  return null;
+}
+
+function detectQueueClearance(params: {
+  state: 'OPEN' | 'CLOSING_SOON' | 'CLOSED';
+  mergedWindows: MergedClosureWindow[];
+  reports: GateReport[];
+  traffic: TrafficSnapshot | null;
+  nowMs: number;
+}): QueueClearanceInfo | null {
+  const { state, mergedWindows, reports, traffic, nowMs } = params;
+  if (state !== 'OPEN') return null;
+
+  const recentEndedClosure = [...mergedWindows]
+    .reverse()
+    .find((w) => {
+      const endMs = Date.parse(w.endIso);
+      return endMs <= nowMs && nowMs - endMs <= POST_CLOSURE_BACKLOG_WINDOW_MIN * MIN_MS;
+    });
+
+  const justOpenedReport = reports.find(
+    (r) =>
+      r.reportedStatus === 'OPEN' &&
+      r.reasonTag === 'just_opened' &&
+      nowMs - Date.parse(r.createdAt) <= 10 * MIN_MS
+  );
+
+  const longQueueReport = reports.find(
+    (r) => r.reasonTag === 'long_queue' && Date.parse(r.expiresAt) > nowMs
+  );
+
+  const liveTraffic = traffic?.provider === 'tomtom' ? traffic : null;
+  const isTrafficSlow = liveTraffic !== null && liveTraffic.congestionRatio < 0.72;
+
+  if ((recentEndedClosure || justOpenedReport) && isTrafficSlow && liveTraffic) {
+    const minsSinceReopen = recentEndedClosure
+      ? Math.max(0, (nowMs - Date.parse(recentEndedClosure.endIso)) / MIN_MS)
+      : Math.max(0, (nowMs - Date.parse(justOpenedReport!.createdAt)) / MIN_MS);
+    const closureSpanMin = recentEndedClosure
+      ? Math.max(
+          8,
+          Math.round(
+            (Date.parse(recentEndedClosure.endIso) -
+              Date.parse(recentEndedClosure.startIso)) /
+              MIN_MS
+          )
+        )
+      : 10;
+    const severityFactor = Math.max(0.25, 1 - liveTraffic.congestionRatio);
+    const rawEst = Math.round(closureSpanMin * severityFactor - minsSinceReopen * 0.45);
+    const estimatedMinutes = Math.min(12, Math.max(3, rawEst));
+
+    return {
+      estimatedMinutes,
+      reasonEn: `Gate recently reopened — Thally Rd traffic is at ${Math.round(liveTraffic.currentSpeedKmh)} km/h clearing the backlog.`,
+      reasonTa: `கேட் சமீபத்தில் திறந்தது — தளி ரோடு வரிசை ${Math.round(liveTraffic.currentSpeedKmh)} கி.மீ/மணி வேகத்தில் மெதுவாக நகர்கிறது.`,
+    };
+  }
+
+  if (longQueueReport) {
+    return {
+      estimatedMinutes: 6,
+      reasonEn: 'Commuter reported a long vehicle queue near LC 104.',
+      reasonTa: 'LC 104 அருகே நீண்ட வாகன வரிசை உள்ளதாக பயணி தகவல்.',
+    };
+  }
+
+  return null;
+}
+
 /**
  * 4-Signal Gate Status Fusion Engine:
  * 1. Commuter consensus (highest precedence — detects freight trains & early openings)
@@ -121,6 +231,8 @@ export function fuseGateSignals(params: {
     allCrossings.find(
       (c) => !c.isCancelled && Date.parse(c.estimatedCrossingIso) >= nowMs
     ) ?? null;
+
+  const multiTrainTrap = detectMultiTrainTrap(activeClosure, nextClosure, nowMs);
 
   const minutesToNextClosure = nextClosure
     ? Math.max(0, Math.round((Date.parse(nextClosure.startIso) - nowMs) / MIN_MS))
@@ -160,6 +272,14 @@ export function fuseGateSignals(params: {
       activeClosure,
       nextClosure,
       nextTrain,
+      multiTrainTrap,
+      queueClearance: detectQueueClearance({
+        state: crowd.status,
+        mergedWindows,
+        reports,
+        traffic,
+        nowMs,
+      }),
     };
   }
 
@@ -181,6 +301,8 @@ export function fuseGateSignals(params: {
       activeClosure,
       nextClosure,
       nextTrain,
+      multiTrainTrap,
+      queueClearance: null,
     };
   }
 
@@ -197,6 +319,8 @@ export function fuseGateSignals(params: {
       activeClosure: null,
       nextClosure,
       nextTrain,
+      multiTrainTrap,
+      queueClearance: null,
     };
   }
 
@@ -222,6 +346,8 @@ export function fuseGateSignals(params: {
       activeClosure: null,
       nextClosure,
       nextTrain,
+      multiTrainTrap,
+      queueClearance: null,
     };
   }
 
@@ -242,5 +368,13 @@ export function fuseGateSignals(params: {
     activeClosure: null,
     nextClosure,
     nextTrain,
+    multiTrainTrap,
+    queueClearance: detectQueueClearance({
+      state: 'OPEN',
+      mergedWindows,
+      reports,
+      traffic,
+      nowMs,
+    }),
   };
 }

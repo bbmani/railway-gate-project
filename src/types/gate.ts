@@ -137,6 +137,20 @@ export interface GateReport {
   expiresAt: string;
 }
 
+export interface MultiTrainTrapInfo {
+  trainCount: number;
+  durationMinutes: number;
+  windowStartIso: string;
+  windowEndIso: string;
+  isActive: boolean;
+}
+
+export interface QueueClearanceInfo {
+  estimatedMinutes: number;
+  reasonEn: string;
+  reasonTa: string;
+}
+
 export interface FusionResult {
   state: GateState;
   confidence: ConfidenceLevel;
@@ -148,6 +162,8 @@ export interface FusionResult {
   activeClosure: MergedClosureWindow | null;
   nextClosure: MergedClosureWindow | null;
   nextTrain: ComputedTrainCrossing | null;
+  multiTrainTrap: MultiTrainTrapInfo | null;
+  queueClearance: QueueClearanceInfo | null;
 }
 
 export interface CommuteVerdict {

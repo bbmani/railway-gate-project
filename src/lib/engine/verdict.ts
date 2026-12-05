@@ -42,17 +42,26 @@ export function generateCommuteVerdict(params: {
     traffic?.provider === 'tomtom' && traffic.congestionRatio < 0.55;
 
   if (fusion.state === 'CLOSED') {
+    const isMultiTrain = Boolean(fusion.multiTrainTrap?.isActive);
     const reopenTextEn = fusion.expectedChangeIso
-      ? `Expected to reopen around ${formatIstClock(fusion.expectedChangeIso)} (~${fusion.minutesUntilChange ?? 5} min wait).`
+      ? isMultiTrain && fusion.multiTrainTrap
+        ? `${fusion.multiTrainTrap.trainCount} trains passing back-to-back (~${fusion.multiTrainTrap.durationMinutes}m block). Expected to reopen around ${formatIstClock(fusion.expectedChangeIso)} (~${fusion.minutesUntilChange ?? 5}m left).`
+        : `Expected to reopen around ${formatIstClock(fusion.expectedChangeIso)} (~${fusion.minutesUntilChange ?? 5} min wait).`
       : 'No passenger reopen time available — likely a freight train or active queue.';
     const reopenTextTa = fusion.expectedChangeIso
-      ? `சுமார் ${formatIstClock(fusion.expectedChangeIso)} மணிக்கு திறக்க வாய்ப்பு (~${fusion.minutesUntilChange ?? 5} நிமிடம் காத்திருப்பு).`
+      ? isMultiTrain && fusion.multiTrainTrap
+        ? `${fusion.multiTrainTrap.trainCount} ரயில்கள் அடுத்தடுத்து செல்கின்றன (~${fusion.multiTrainTrap.durationMinutes} நிமி. மூடல்). சுமார் ${formatIstClock(fusion.expectedChangeIso)} மணிக்கு திறக்க வாய்ப்பு.`
+        : `சுமார் ${formatIstClock(fusion.expectedChangeIso)} மணிக்கு திறக்க வாய்ப்பு (~${fusion.minutesUntilChange ?? 5} நிமிடம் காத்திருப்பு).`
       : 'திறக்கும் நேரம் உறுதியாக தெரியவில்லை — சரக்கு ரயில் அல்லது நெரிசல் இருக்கலாம்.';
 
     return {
       level: 'WAIT',
-      headlineEn: 'Hold off — gate is likely closed right now',
-      headlineTa: 'கொஞ்சம் காத்திருங்கள் — கேட் தற்போது மூடப்பட்டிருக்கலாம்',
+      headlineEn: isMultiTrain
+        ? `Extended closure — ${fusion.multiTrainTrap!.trainCount} back-to-back trains`
+        : 'Hold off — gate is likely closed right now',
+      headlineTa: isMultiTrain
+        ? `நீண்ட மூடல் — ${fusion.multiTrainTrap!.trainCount} ரயில்கள் அடுத்தடுத்து`
+        : 'கொஞ்சம் காத்திருங்கள் — கேட் தற்போது மூடப்பட்டிருக்கலாம்',
       detailEn: reopenTextEn,
       detailTa: reopenTextTa,
       rainNoteEn: rain.en,
@@ -62,6 +71,9 @@ export function generateCommuteVerdict(params: {
 
   if (fusion.state === 'CLOSING_SOON') {
     const mins = fusion.minutesUntilChange ?? 10;
+    const isMultiTrainNext = Boolean(
+      fusion.multiTrainTrap && !fusion.multiTrainTrap.isActive
+    );
     const trainNameEn =
       fusion.nextClosure?.trains[0]?.trainNameEn ?? 'Upcoming train';
     const trainNameTa =
@@ -69,10 +81,18 @@ export function generateCommuteVerdict(params: {
 
     return {
       level: 'CAUTION',
-      headlineEn: `Hurry or wait — closing in ~${mins} min`,
-      headlineTa: `விரைவாக கடக்கவும் அல்லது காத்திருக்கவும் — ~${mins} நிமிடத்தில் மூடப்படும்`,
-      detailEn: `${trainNameEn} is approaching Hosur. Cross only if you are within 5 minutes of the gate.`,
-      detailTa: `${trainNameTa} ஓசூரை நெருங்குகிறது. 5 நிமிட தூரத்திற்குள் இருந்தால் மட்டும் செல்லவும்.`,
+      headlineEn: isMultiTrainNext
+        ? `Back-to-back closure in ~${mins}m (~${fusion.multiTrainTrap!.durationMinutes}m wait)`
+        : `Hurry or wait — closing in ~${mins} min`,
+      headlineTa: isMultiTrainNext
+        ? `~${mins} நிமிடத்தில் நீண்ட மூடல் (${fusion.multiTrainTrap!.trainCount} ரயில்கள்)`
+        : `விரைவாக கடக்கவும் அல்லது காத்திருக்கவும் — ~${mins} நிமிடத்தில் மூடப்படும்`,
+      detailEn: isMultiTrainNext
+        ? `${fusion.multiTrainTrap!.trainCount} trains are stacked back-to-back. Cross only if you can reach the gate within 5 minutes.`
+        : `${trainNameEn} is approaching Hosur. Cross only if you are within 5 minutes of the gate.`,
+      detailTa: isMultiTrainNext
+        ? `${fusion.multiTrainTrap!.trainCount} ரயில்கள் அடுத்தடுத்து கடக்கின்றன. 5 நிமிடத்திற்குள் கேட்டை அடைய முடிந்தால் மட்டும் செல்லவும்.`
+        : `${trainNameTa} ஓசூரை நெருங்குகிறது. 5 நிமிட தூரத்திற்குள் இருந்தால் மட்டும் செல்லவும்.`,
       rainNoteEn: rain.en,
       rainNoteTa: rain.ta,
     };
@@ -80,6 +100,19 @@ export function generateCommuteVerdict(params: {
 
   // OPEN
   const mins = fusion.minutesUntilChange;
+
+  if (fusion.queueClearance) {
+    return {
+      level: 'CAUTION',
+      headlineEn: `Gate open — clearing backlog (~${fusion.queueClearance.estimatedMinutes}m)`,
+      headlineTa: `கேட் திறந்தது — வரிசை சீராக ~${fusion.queueClearance.estimatedMinutes} நிமி. ஆகும்`,
+      detailEn: fusion.queueClearance.reasonEn,
+      detailTa: fusion.queueClearance.reasonTa,
+      rainNoteEn: rain.en,
+      rainNoteTa: rain.ta,
+    };
+  }
+
   if (heavyTraffic) {
     return {
       level: 'CAUTION',
