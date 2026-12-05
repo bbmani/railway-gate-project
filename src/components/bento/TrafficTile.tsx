@@ -5,12 +5,14 @@ import type { Locale, TrafficSnapshot } from '@/types/gate';
 import { TRANSLATIONS } from '@/lib/i18n/translations';
 
 interface TrafficTileProps {
+  gateCode: string;
   traffic: TrafficSnapshot;
   locale: Locale;
   onOpenDetail: () => void;
 }
 
 export function TrafficTile({
+  gateCode,
   traffic,
   locale,
   onOpenDetail,
@@ -58,7 +60,7 @@ export function TrafficTile({
 
       <div className="my-2.5">
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          {locale === 'ta' ? 'தளி ரோடு' : 'Thally Rd Traffic'}
+          {locale === 'ta' ? `${gateCode} போக்குவரத்து` : `${gateCode} Traffic`}
         </p>
         <div className="mt-0.5 flex items-baseline gap-1">
           <span className="font-mono text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white sm:text-3xl">

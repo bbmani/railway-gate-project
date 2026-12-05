@@ -63,7 +63,7 @@ export async function getAllGates(): Promise<{
       return { gates: GATES, backend: 'memory' };
     }
 
-    const gates: GateConfig[] = data.map((row) => ({
+    const dbGates: GateConfig[] = data.map((row) => ({
       id: row.id,
       code: row.code,
       nameEn: row.name_en,
@@ -81,7 +81,37 @@ export async function getAllGates(): Promise<{
       isActive: row.is_active,
     }));
 
-    return { gates, backend: 'supabase' };
+    // Merge any newly configured gates from src/data/gates.ts and seed them idempotently
+    const dbIds = new Set(dbGates.map((g) => g.id));
+    const missingStatic = GATES.filter((g) => g.isActive && !dbIds.has(g.id));
+    if (missingStatic.length > 0) {
+      void supabase.from('gates').upsert(
+        missingStatic.map((g) => ({
+          id: g.id,
+          code: g.code,
+          name_en: g.nameEn,
+          name_ta: g.nameTa,
+          landmark_en: g.landmarkEn,
+          landmark_ta: g.landmarkTa,
+          lat: g.lat,
+          lng: g.lng,
+          station_code: g.stationCode,
+          side_of_station: g.sideOfStation,
+          approach_offset_min: g.approachOffsetMin,
+          depart_offset_min: g.departOffsetMin,
+          closure_before_min: g.closureBeforeMin,
+          closure_after_min: g.closureAfterMin,
+          is_active: g.isActive,
+        })),
+        { onConflict: 'id', ignoreDuplicates: true }
+      );
+    }
+
+    const mergedGates = [...dbGates, ...missingStatic].sort((a, b) =>
+      a.code.localeCompare(b.code)
+    );
+
+    return { gates: mergedGates, backend: 'supabase' };
   } catch {
     return { gates: GATES, backend: 'memory' };
   }

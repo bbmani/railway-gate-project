@@ -94,12 +94,13 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
   }, []);
 
   const fetchLatest = useCallback(
-    async (bypassCdn = false) => {
+    async (bypassCdn = false, targetGateId?: string) => {
+      const gateIdToFetch = targetGateId ?? data.gate.id;
       setIsRefreshing(true);
       try {
         const query = bypassCdn ? '?fresh=1' : '';
         const res = await fetch(
-          `/api/gates/${encodeURIComponent(data.gate.id)}/status${query}`,
+          `/api/gates/${encodeURIComponent(gateIdToFetch)}/status${query}`,
           { cache: 'no-store' }
         );
         if (res.ok) {
@@ -113,6 +114,37 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
     },
     [data.gate.id]
   );
+
+  const handleSelectGate = useCallback(
+    (gateId: string) => {
+      try {
+        localStorage.setItem('hosur-gate-selected', gateId);
+      } catch {
+        // Ignore storage errors
+      }
+      if (gateId !== data.gate.id) {
+        void fetchLatest(true, gateId);
+      }
+    },
+    [data.gate.id, fetchLatest]
+  );
+
+  // Restore user's previously chosen gate on mount if different from default
+  useEffect(() => {
+    try {
+      const savedGateId = localStorage.getItem('hosur-gate-selected');
+      if (
+        savedGateId &&
+        savedGateId !== initialPayload.gate.id &&
+        initialPayload.allGates.some((g) => g.id === savedGateId)
+      ) {
+        void fetchLatest(false, savedGateId);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Auto-refresh every 60s
   useEffect(() => {
@@ -186,6 +218,8 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
       <div className="relative z-10 flex flex-1 flex-col lg:min-h-0">
         <HeaderBar
           gate={data.gate}
+          allGates={data.allGates}
+          onSelectGate={handleSelectGate}
           dashboardData={data}
           locale={locale}
           onToggleLocale={handleToggleLocale}
@@ -221,9 +255,10 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
               />
             </div>
 
-            {/* Tile 3: Live Thally Road Traffic Squircle */}
+            {/* Tile 3: Live Corridor Traffic Squircle */}
             <div className="col-span-1 lg:col-span-3 lg:row-span-1">
               <TrafficTile
+                gateCode={data.gate.code}
                 traffic={data.traffic}
                 locale={locale}
                 onOpenDetail={() => setActiveSheet('traffic')}

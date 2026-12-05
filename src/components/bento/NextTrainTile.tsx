@@ -60,7 +60,9 @@ export function NextTrainTile({
             <Train className="h-4 w-4" />
           </span>
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            {t.nextTrainTitle}
+            {locale === 'ta'
+              ? `${gate.code} — அடுத்த ரயில்`
+              : `Next Train at ${gate.code}`}
           </span>
         </div>
 
