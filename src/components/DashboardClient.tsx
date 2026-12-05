@@ -4,7 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import type { GateDashboardPayload, Locale } from '@/types/gate';
 import { TRANSLATIONS } from '@/lib/i18n/translations';
 import { HeaderBar } from './HeaderBar';
-import { GateStatusHero } from './GateStatusHero';
+import { DetailSheet } from './DetailSheet';
+import { GateHeroTile, GateSignalDetail } from './bento/GateHeroTile';
+import { NextTrainTile } from './bento/NextTrainTile';
+import { TrafficTile } from './bento/TrafficTile';
+import { WeatherTile } from './bento/WeatherTile';
+import { CheckInTile } from './bento/CheckInTile';
+import { TimelineTile } from './bento/TimelineTile';
 import { CheckInBar } from './CheckInBar';
 import { NextTrainCard } from './NextTrainCard';
 import { SafeTimelineBar } from './SafeTimelineBar';
@@ -16,6 +22,15 @@ interface DashboardClientProps {
   initialPayload: GateDashboardPayload;
 }
 
+type ActiveSheet =
+  | 'gate'
+  | 'trains'
+  | 'traffic'
+  | 'weather'
+  | 'checkin'
+  | 'timeline'
+  | null;
+
 const AUTO_REFRESH_MS = 60 * 1000;
 
 export function DashboardClient({ initialPayload }: DashboardClientProps) {
@@ -24,6 +39,7 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
   const [isDark, setIsDark] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [secondsSinceUpdate, setSecondsSinceUpdate] = useState(0);
+  const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
 
   // Hydrate saved locale & theme preferences on mount
   useEffect(() => {
@@ -41,7 +57,7 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
       setIsDark(dark);
       document.documentElement.classList.toggle('dark', dark);
     } catch {
-      // Ignore storage errors in private browsing
+      // Ignore storage errors
     }
   }, []);
 
@@ -113,39 +129,171 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
 
   const t = TRANSLATIONS[locale];
 
+  // Soft Apple Home ambient background tint keyed to current gate state
+  const ambientGlow =
+    data.fusion.state === 'CLOSED'
+      ? 'from-rose-500/12 via-transparent to-transparent dark:from-rose-600/18'
+      : data.fusion.state === 'CLOSING_SOON'
+        ? 'from-amber-500/14 via-transparent to-transparent dark:from-amber-500/18'
+        : 'from-emerald-500/12 via-transparent to-transparent dark:from-emerald-500/15';
+
+  const sheetMeta: Record<
+    Exclude<ActiveSheet, null>,
+    { title: string; subtitle: string }
+  > = {
+    gate: {
+      title: `${data.gate.code} · ${t.gateStates[data.fusion.state]}`,
+      subtitle:
+        locale === 'ta'
+          ? '4-சிக்னல் பகுப்பாய்வு விவரங்கள்'
+          : '4-Signal Gate Status Breakdown',
+    },
+    trains: {
+      title: t.scheduleTitle,
+      subtitle:
+        locale === 'ta'
+          ? 'ஓசூர் (HSRA) வழியாக செல்லும் அனைத்து ரயில்களும்'
+          : 'Estimated LC 104 crossing & closure windows',
+    },
+    traffic: {
+      title: t.trafficTitle,
+      subtitle:
+        locale === 'ta'
+          ? 'நேரடி TomTom போக்குவரத்து வரைபடம்'
+          : 'Interactive Leaflet + TomTom Live Traffic Flow',
+    },
+    weather: {
+      title: t.weatherTitle,
+      subtitle:
+        locale === 'ta'
+          ? 'தற்போதைய வானிலை மற்றும் அடுத்த 6 மணி மழை கணிப்பு'
+          : 'Current Hosur conditions & 6-hour rain forecast',
+    },
+    checkin: {
+      title: t.checkInTitle,
+      subtitle: t.checkInSubtitle,
+    },
+    timeline: {
+      title: t.timelineTitle,
+      subtitle: t.timelineSubtitle,
+    },
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 pb-12 dark:bg-[#090d16]">
-      <HeaderBar
-        gate={data.gate}
-        locale={locale}
-        onToggleLocale={handleToggleLocale}
-        isDark={isDark}
-        onToggleTheme={handleToggleTheme}
-        secondsSinceUpdate={secondsSinceUpdate}
-        isRefreshing={isRefreshing}
-        onRefresh={() => void fetchLatest(true)}
+    <div className="relative flex min-h-dvh flex-col overflow-x-hidden bg-[#f2f4f8] text-slate-900 dark:bg-[#080c14] dark:text-slate-100 lg:h-dvh lg:overflow-hidden">
+      {/* Subtle Apple Home radial ambient status aura */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] ${ambientGlow}`}
       />
 
-      <main className="mx-auto max-w-3xl space-y-4 px-4 pt-4">
-        <GateStatusHero
-          fusion={data.fusion}
-          verdict={data.verdict}
+      <div className="relative z-10 flex flex-1 flex-col lg:min-h-0">
+        <HeaderBar
+          gate={data.gate}
           locale={locale}
+          onToggleLocale={handleToggleLocale}
+          isDark={isDark}
+          onToggleTheme={handleToggleTheme}
           secondsSinceUpdate={secondsSinceUpdate}
+          isRefreshing={isRefreshing}
+          onRefresh={() => void fetchLatest(true)}
         />
 
-        <CheckInBar
-          gateId={data.gate.id}
-          recentReports={data.recentReports}
-          locale={locale}
-          onReportSubmitted={() => fetchLatest(true)}
-        />
+        {/* Single-Viewport Home Assistant / Apple HomeView Bento Grid */}
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-1 pb-4 sm:px-6 sm:pb-5 lg:min-h-0">
+          <div className="grid flex-1 grid-cols-2 gap-3 sm:gap-4 lg:min-h-0 lg:grid-cols-12 lg:grid-rows-[minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,0.85fr)]">
+            {/* Tile 1: Flagship Gate Status & Verdict Hero */}
+            <div className="col-span-2 lg:col-span-6 lg:row-span-2">
+              <GateHeroTile
+                fusion={data.fusion}
+                verdict={data.verdict}
+                locale={locale}
+                secondsSinceUpdate={secondsSinceUpdate}
+                onOpenDetail={() => setActiveSheet('gate')}
+              />
+            </div>
 
-        <NextTrainCard nextTrain={data.fusion.nextTrain} locale={locale} />
+            {/* Tile 2: Next Train Countdown */}
+            <div className="col-span-2 lg:col-span-6 lg:row-span-1">
+              <NextTrainTile
+                nextTrain={data.fusion.nextTrain}
+                totalTodayCount={data.todayTrains.length}
+                locale={locale}
+                onOpenDetail={() => setActiveSheet('trains')}
+              />
+            </div>
 
-        <SafeTimelineBar segments={data.timeline6h} locale={locale} />
+            {/* Tile 3: Live Thally Road Traffic Squircle */}
+            <div className="col-span-1 lg:col-span-3 lg:row-span-1">
+              <TrafficTile
+                traffic={data.traffic}
+                locale={locale}
+                onOpenDetail={() => setActiveSheet('traffic')}
+              />
+            </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {/* Tile 4: Hosur Climate / Weather Squircle */}
+            <div className="col-span-1 lg:col-span-3 lg:row-span-1">
+              <WeatherTile
+                weather={data.weather}
+                locale={locale}
+                onOpenDetail={() => setActiveSheet('weather')}
+              />
+            </div>
+
+            {/* Tile 5: Quick Commuter Check-in Scene Tile */}
+            <div className="col-span-2 lg:col-span-4 lg:row-span-1">
+              <CheckInTile
+                gateId={data.gate.id}
+                recentReports={data.recentReports}
+                locale={locale}
+                onReportSubmitted={() => fetchLatest(true)}
+                onOpenDetail={() => setActiveSheet('checkin')}
+              />
+            </div>
+
+            {/* Tile 6: 6-Hour Safe Crossing Timeline Bar */}
+            <div className="col-span-2 lg:col-span-8 lg:row-span-1">
+              <TimelineTile
+                segments={data.timeline6h}
+                locale={locale}
+                onOpenDetail={() => setActiveSheet('timeline')}
+              />
+            </div>
+          </div>
+        </main>
+      </div>
+
+      {/* Tap-to-Expand Apple HomeView Detail Sheet */}
+      <DetailSheet
+        open={activeSheet !== null}
+        onClose={() => setActiveSheet(null)}
+        title={activeSheet ? sheetMeta[activeSheet].title : ''}
+        subtitle={activeSheet ? sheetMeta[activeSheet].subtitle : undefined}
+      >
+        {activeSheet === 'gate' && (
+          <GateSignalDetail
+            fusion={data.fusion}
+            verdict={data.verdict}
+            traffic={data.traffic}
+            weather={data.weather}
+            recentReports={data.recentReports}
+            locale={locale}
+          />
+        )}
+
+        {activeSheet === 'trains' && (
+          <div className="space-y-4">
+            <NextTrainCard nextTrain={data.fusion.nextTrain} locale={locale} />
+            <TrainScheduleList
+              trains={data.todayTrains}
+              nextTrainNumber={data.fusion.nextTrain?.trainNumber ?? null}
+              locale={locale}
+            />
+          </div>
+        )}
+
+        {activeSheet === 'traffic' && (
           <TrafficMapCard
             gate={data.gate}
             gateState={data.fusion.state}
@@ -153,19 +301,25 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
             locale={locale}
             isDark={isDark}
           />
+        )}
+
+        {activeSheet === 'weather' && (
           <WeatherCard weather={data.weather} locale={locale} />
-        </div>
+        )}
 
-        <TrainScheduleList
-          trains={data.todayTrains}
-          nextTrainNumber={data.fusion.nextTrain?.trainNumber ?? null}
-          locale={locale}
-        />
+        {activeSheet === 'checkin' && (
+          <CheckInBar
+            gateId={data.gate.id}
+            recentReports={data.recentReports}
+            locale={locale}
+            onReportSubmitted={() => fetchLatest(true)}
+          />
+        )}
 
-        <footer className="px-2 pt-2 text-center text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
-          {t.disclaimer}
-        </footer>
-      </main>
+        {activeSheet === 'timeline' && (
+          <SafeTimelineBar segments={data.timeline6h} locale={locale} />
+        )}
+      </DetailSheet>
     </div>
   );
 }
