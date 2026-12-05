@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Download, WifiOff, X } from 'lucide-react';
 import type { Locale } from '@/types/gate';
+import { pickLocale } from '@/lib/i18n/translations';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -90,9 +91,12 @@ export function PwaStatusBanner({
         <div className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold text-amber-800 dark:text-amber-200">
           <WifiOff className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" />
           <span>
-            {locale === 'ta'
-              ? 'ஆஃப்லைன் — ரயில் அட்டவணை பயன்முறை'
-              : 'Offline — running live from cached HSRA timetable'}
+            {pickLocale(locale, {
+              en: 'Offline — running live from cached HSRA timetable',
+              ta: 'ஆஃப்லைன் — ரயில் அட்டவணை பயன்முறை',
+              kn: 'ಆಫ್‌ಲೈನ್ — ರೈಲು ವೇಳಾಪಟ್ಟಿ ಮೋಡ್',
+              te: 'ఆఫ్‌లైన్ — రైలు షెడ్యూల్ మోడ్',
+            })}
           </span>
         </div>
       )}
@@ -100,9 +104,12 @@ export function PwaStatusBanner({
       {installPrompt && !dismissed && (
         <div className="liquid-glass-pill inline-flex items-center gap-2 rounded-full py-1 pr-1.5 pl-3 text-[11px] font-semibold text-slate-800 dark:text-slate-100">
           <span>
-            {locale === 'ta'
-              ? '1-தட்டில் கேட் நிலவரம் அறிய ஆப் நிறுவுக'
-              : 'Add to Home Screen for 1-tap gate checks'}
+            {pickLocale(locale, {
+              en: 'Add to Home Screen for 1-tap gate checks',
+              ta: '1-தட்டில் கேட் நிலவரம் அறிய ஆப் நிறுவுக',
+              kn: '1-ಟ್ಯಾಪ್ ಗೇಟ್ ಸ್ಥಿತಿಗಾಗಿ ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ಗೆ ಸೇರಿಸಿ',
+              te: '1-ట్యాప్ గేట్ స్థితి కోసం హోమ్ స్క్రీన్‌కు యాడ్ చేయండి',
+            })}
           </span>
           <button
             type="button"
@@ -110,7 +117,12 @@ export function PwaStatusBanner({
             className="inline-flex items-center gap-1 rounded-full bg-sky-600 px-2.5 py-0.5 text-[11px] font-bold text-white transition hover:bg-sky-700"
           >
             <Download className="h-3 w-3" />
-            {locale === 'ta' ? 'நிறுவு' : 'Install'}
+            {pickLocale(locale, {
+              en: 'Install',
+              ta: 'நிறுவு',
+              kn: 'ಇನ್‌ಸ್ಟಾಲ್',
+              te: 'ఇన్‌స్టాల్',
+            })}
           </button>
           <button
             type="button"

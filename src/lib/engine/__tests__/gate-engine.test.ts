@@ -24,6 +24,12 @@ import {
   HOSUR_ORIGIN_PRESETS,
 } from '../commute-eta';
 import { getActiveRushWindow, planCrossingSlot } from '../trip-planner';
+import {
+  describeWeatherCode,
+  getGateLandmark,
+  getGateName,
+  TRANSLATIONS,
+} from '../../i18n/translations';
 
 const lc104 = GATES[0];
 const schedules = hsraScheduleJson as TrainSchedule[];
@@ -419,5 +425,32 @@ describe('Commute Verdict & Geo Helpers', () => {
     // Sunday has no school rush
     const sundayMorning = new Date('2026-12-06T08:15:00+05:30');
     expect(getActiveRushWindow(sundayMorning)).toBeNull();
+  });
+
+  it('provides full Kannada (kn) and Telugu (te) localization across UI, weather, verdicts, and gates', () => {
+    expect(TRANSLATIONS.kn.gateStates.OPEN).toBeTruthy();
+    expect(TRANSLATIONS.te.gateStates.CLOSED).toBeTruthy();
+    expect(describeWeatherCode(61, 'kn')).not.toBe(describeWeatherCode(61, 'en'));
+    expect(describeWeatherCode(61, 'te')).not.toBe(describeWeatherCode(61, 'en'));
+    expect(getGateName(lc104, 'kn')).toContain('ಗೇಟ್');
+    expect(getGateName(lc104, 'te')).toContain('గేట్');
+    expect(getGateLandmark(lc104, 'kn')).toContain('ಹೊಸೂರು');
+    expect(getGateLandmark(lc104, 'te')).toContain('హోసూరు');
+
+    const now = new Date('2026-12-05T10:30:00+05:30');
+    const { allCrossings } = computeTrainCrossings(lc104, schedules, {}, now);
+    const merged = mergeClosureWindows(allCrossings);
+    const fusion = fuseGateSignals({
+      mergedWindows: merged,
+      allCrossings,
+      reports: [],
+      traffic: null,
+      now,
+    });
+    const verdict = generateCommuteVerdict({ fusion, traffic: null, weather: null });
+    expect(fusion.sourceBadgeKn.length).toBeGreaterThan(5);
+    expect(fusion.sourceBadgeTe.length).toBeGreaterThan(5);
+    expect(verdict.headlineKn.length).toBeGreaterThan(5);
+    expect(verdict.headlineTe.length).toBeGreaterThan(5);
   });
 });

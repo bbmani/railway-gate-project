@@ -9,7 +9,7 @@ import {
   Train,
 } from 'lucide-react';
 import type { ComputedTrainCrossing, GateConfig, Locale } from '@/types/gate';
-import { TRANSLATIONS } from '@/lib/i18n/translations';
+import { pickLocale, TRANSLATIONS } from '@/lib/i18n/translations';
 import { formatIstClock } from '@/lib/engine/time';
 import { TrainTrackRadar } from '../TrainTrackRadar';
 
@@ -60,9 +60,12 @@ export function NextTrainTile({
             <Train className="h-4 w-4" />
           </span>
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            {locale === 'ta'
-              ? `${gate.code} — அடுத்த ரயில்`
-              : `Next Train at ${gate.code}`}
+            {pickLocale(locale, {
+              en: `Next Train at ${gate.code}`,
+              ta: `${gate.code} — அடுத்த ரயில்`,
+              kn: `${gate.code} — ಮುಂದಿನ ರೈಲು`,
+              te: `${gate.code} — తదుపరి రైలు`,
+            })}
           </span>
         </div>
 
@@ -162,9 +165,12 @@ export function NextTrainTile({
             : 'HSRA'}
         </span>
         <span className="font-semibold text-indigo-600 dark:text-indigo-300">
-          {locale === 'ta'
-            ? `இன்றைய ${totalTodayCount} ரயில்கள் ›`
-            : `All ${totalTodayCount} trains today ›`}
+          {pickLocale(locale, {
+            en: `All ${totalTodayCount} trains today ›`,
+            ta: `இன்றைய ${totalTodayCount} ரயில்கள் ›`,
+            kn: `ಇಂದಿನ ${totalTodayCount} ರೈಲುಗಳು ›`,
+            te: `నేటి ${totalTodayCount} రైళ్లు ›`,
+          })}
         </span>
       </div>
     </button>

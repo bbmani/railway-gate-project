@@ -9,7 +9,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { GateReport, Locale, ReportStatus } from '@/types/gate';
-import { TRANSLATIONS } from '@/lib/i18n/translations';
+import { pickLocale, TRANSLATIONS } from '@/lib/i18n/translations';
 
 interface CheckInTileProps {
   gateId: string;
@@ -65,7 +65,14 @@ export function CheckInTile({
         setToast(json.error ?? 'Error');
         return;
       }
-      setToast(locale === 'ta' ? 'பதிவானது!' : 'Reported!');
+      setToast(
+        pickLocale(locale, {
+          en: 'Reported!',
+          ta: 'பதிவானது!',
+          kn: 'ವರದಿಯಾಗಿದೆ!',
+          te: 'రిపోర్ట్ అయింది!',
+        })
+      );
       onContributionRecorded?.();
       await onReportSubmitted();
     } catch {
@@ -92,12 +99,18 @@ export function CheckInTile({
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {recentReports.length > 0
-                ? locale === 'ta'
-                  ? `${recentReports.length} சமீபத்திய தகவல்`
-                  : `${recentReports.length} live report${recentReports.length > 1 ? 's' : ''}`
-                : locale === 'ta'
-                  ? '1-தட்டில் உதவுங்கள்'
-                  : 'Quick 1-tap update'}
+                ? pickLocale(locale, {
+                    en: `${recentReports.length} live report${recentReports.length > 1 ? 's' : ''}`,
+                    ta: `${recentReports.length} சமீபத்திய தகவல்`,
+                    kn: `${recentReports.length} ನೇರ ವರದಿ(ಗಳು)`,
+                    te: `${recentReports.length} లైవ్ రిపోర్ట్(లు)`,
+                  })
+                : pickLocale(locale, {
+                    en: 'Quick 1-tap update',
+                    ta: '1-தட்டில் உதவுங்கள்',
+                    kn: '1-ಟ್ಯಾಪ್ ನಲ್ಲಿ ಸಹಾಯ ಮಾಡಿ',
+                    te: '1-ట్యాప్‌తో అప్‌డేట్ చేయండి',
+                  })}
             </p>
           </div>
         </div>
@@ -146,15 +159,21 @@ export function CheckInTile({
           </span>
         ) : contributionCount > 0 ? (
           <span className="truncate font-semibold text-emerald-700 dark:text-emerald-300">
-            {locale === 'ta'
-              ? `நீங்கள் ${contributionCount} முறை உதவியுள்ளீர்கள்`
-              : `You shared ${contributionCount} live update${contributionCount > 1 ? 's' : ''}`}
+            {pickLocale(locale, {
+              en: `You shared ${contributionCount} live update${contributionCount > 1 ? 's' : ''}`,
+              ta: `நீங்கள் ${contributionCount} முறை உதவியுள்ளீர்கள்`,
+              kn: `ನೀವು ${contributionCount} ಬಾರಿ ಸಹಾಯ ಮಾಡಿದ್ದೀರಿ`,
+              te: `మీరు ${contributionCount} సార్లు అప్‌డేట్ చేశారు`,
+            })}
           </span>
         ) : (
           <span className="truncate text-slate-400">
-            {locale === 'ta'
-              ? 'சரக்கு ரயில் & GPS உறுதிப்பாடு'
-              : 'Freight tags & GPS verify'}
+            {pickLocale(locale, {
+              en: 'Freight tags & GPS verify',
+              ta: 'சரக்கு ரயில் & GPS உறுதிப்பாடு',
+              kn: 'ಗೂಡ್ಸ್ ಟ್ಯಾಗ್ & GPS ದೃಢೀಕರಣ',
+              te: 'గూడ్స్ ట్యాగ్ & GPS నిర్ధారణ',
+            })}
           </span>
         )}
         <button
@@ -162,7 +181,12 @@ export function CheckInTile({
           onClick={onOpenDetail}
           className="shrink-0 font-semibold text-sky-600 hover:underline dark:text-sky-400"
         >
-          {locale === 'ta' ? 'மேலும் ›' : 'More ›'}
+          {pickLocale(locale, {
+            en: 'More ›',
+            ta: 'மேலும் ›',
+            kn: 'ಇನ್ನಷ್ಟು ›',
+            te: 'మరిన్ని ›',
+          })}
         </button>
       </div>
     </div>

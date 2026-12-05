@@ -4,6 +4,11 @@ import { useEffect, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import type { GateDashboardPayload, Locale } from '@/types/gate';
 import { formatIstClock } from '@/lib/engine/time';
+import {
+  getGateName,
+  LOCALE_OPTIONS,
+  pickLocale,
+} from '@/lib/i18n/translations';
 
 interface VoiceBriefingButtonProps {
   data: GateDashboardPayload;
@@ -12,6 +17,7 @@ interface VoiceBriefingButtonProps {
 
 function buildSpokenBriefing(data: GateDashboardPayload, locale: Locale): string {
   const { gate, fusion, verdict } = data;
+  const gateName = getGateName(gate, locale);
 
   if (locale === 'ta') {
     const stateText =
@@ -28,7 +34,43 @@ function buildSpokenBriefing(data: GateDashboardPayload, locale: Locale): string
           : `அடுத்த மூடல் சுமார் ${fusion.minutesUntilChange} நிமிடங்களில்.`
         : '';
 
-    return `${gate.nameTa}. ${stateText} ${timeText} ${verdict.headlineTa}.`;
+    return `${gateName}. ${stateText} ${timeText} ${verdict.headlineTa}.`;
+  }
+
+  if (locale === 'kn') {
+    const stateText =
+      fusion.state === 'CLOSED'
+        ? 'ಗೇಟ್ ಈಗ ಮುಚ್ಚಿರುವ ಸಾಧ್ಯತೆ ಇದೆ.'
+        : fusion.state === 'CLOSING_SOON'
+          ? 'ಗೇಟ್ ಶೀಘ್ರದಲ್ಲೇ ಮುಚ್ಚಲಿದೆ.'
+          : 'ಗೇಟ್ ಈಗ ತೆರೆದಿರುವ ಸಾಧ್ಯತೆ ಇದೆ.';
+
+    const timeText =
+      fusion.expectedChangeIso && fusion.minutesUntilChange !== null
+        ? fusion.state === 'CLOSED'
+          ? `ಸುಮಾರು ${fusion.minutesUntilChange} ನಿಮಿಷಗಳಲ್ಲಿ ತೆರೆಯುವ ಸಾಧ್ಯತೆ ಇದೆ.`
+          : `ಮುಂದಿನ ಗೇಟ್ ಮುಚ್ಚುವಿಕೆ ಸುಮಾರು ${fusion.minutesUntilChange} ನಿಮಿಷಗಳಲ್ಲಿ.`
+        : '';
+
+    return `${gateName}. ${stateText} ${timeText} ${verdict.headlineKn}.`;
+  }
+
+  if (locale === 'te') {
+    const stateText =
+      fusion.state === 'CLOSED'
+        ? 'గేట్ ప్రస్తుతం మూసి ఉండే అవకాశం ఉంది.'
+        : fusion.state === 'CLOSING_SOON'
+          ? 'గేట్ త్వరలో మూసివేయబడుతుంది.'
+          : 'గేట్ ప్రస్తుతం తెరిచి ఉండే అవకాశం ఉంది.';
+
+    const timeText =
+      fusion.expectedChangeIso && fusion.minutesUntilChange !== null
+        ? fusion.state === 'CLOSED'
+          ? `సుమారు ${fusion.minutesUntilChange} నిమిషాల్లో తెరిచే అవకాశం ఉంది.`
+          : `తదుపరి గేట్ మూసివేత సుమారు ${fusion.minutesUntilChange} నిమిషాల్లో.`
+        : '';
+
+    return `${gateName}. ${stateText} ${timeText} ${verdict.headlineTe}.`;
   }
 
   const stateText =
@@ -45,7 +87,7 @@ function buildSpokenBriefing(data: GateDashboardPayload, locale: Locale): string
         : `Next train closure in about ${fusion.minutesUntilChange} minutes.`
       : 'No upcoming train closures in the current window.';
 
-  return `${gate.code}, ${gate.nameEn}, ${stateText} ${timeText} ${verdict.headlineEn}.`;
+  return `${gate.code}, ${gateName}, ${stateText} ${timeText} ${verdict.headlineEn}.`;
 }
 
 export function VoiceBriefingButton({
@@ -81,7 +123,8 @@ export function VoiceBriefingButton({
     const utterance = new SpeechSynthesisUtterance(
       buildSpokenBriefing(data, locale)
     );
-    utterance.lang = locale === 'ta' ? 'ta-IN' : 'en-IN';
+    const opt = LOCALE_OPTIONS.find((o) => o.code === locale);
+    utterance.lang = opt?.speechLang ?? 'en-IN';
     utterance.rate = 0.98;
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => setSpeaking(false);
@@ -94,11 +137,12 @@ export function VoiceBriefingButton({
     <button
       type="button"
       onClick={handleToggleSpeak}
-      title={
-        locale === 'ta'
-          ? 'குரல் வழியாக கேட் நிலவரம் கேட்க'
-          : 'Listen to hands-free gate briefing'
-      }
+      title={pickLocale(locale, {
+        en: 'Listen to hands-free gate briefing',
+        ta: 'குரல் வழியாக கேட் நிலவரம் கேட்க',
+        kn: 'ಧ್ವನಿ ಮೂಲಕ ಗೇಟ್ ಸ್ಥಿತಿ ಕೇಳಿ',
+        te: 'వాయిస్ ద్వారా గేట్ స్థితి వినండి',
+      })}
       aria-label={
         speaking
           ? 'Stop voice briefing'

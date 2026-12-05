@@ -187,14 +187,18 @@ function detectQueueClearance(params: {
       estimatedMinutes,
       reasonEn: `Gate recently reopened — Thally Rd traffic is at ${Math.round(liveTraffic.currentSpeedKmh)} km/h clearing the backlog.`,
       reasonTa: `கேட் சமீபத்தில் திறந்தது — தளி ரோடு வரிசை ${Math.round(liveTraffic.currentSpeedKmh)} கி.மீ/மணி வேகத்தில் மெதுவாக நகர்கிறது.`,
+      reasonKn: `ಗೇಟ್ ಈಗಷ್ಟೇ ತೆರೆದಿದೆ — ತಳಿ ರಸ್ತೆ ಟ್ರಾಫಿಕ್ ${Math.round(liveTraffic.currentSpeedKmh)} ಕಿ.ಮೀ/ಗಂ ವೇಗದಲ್ಲಿ ನಿಧಾನವಾಗಿ ಸಾಗುತ್ತಿದೆ.`,
+      reasonTe: `గేట్ ఇప్పుడే తెరిచారు — తళి రోడ్ ట్రాఫిక్ ${Math.round(liveTraffic.currentSpeedKmh)} కి.మీ/గం వేగంతో నెమ్మదిగా కదులుతోంది.`,
     };
   }
 
   if (longQueueReport) {
     return {
       estimatedMinutes: 6,
-      reasonEn: 'Commuter reported a long vehicle queue near LC 104.',
-      reasonTa: 'LC 104 அருகே நீண்ட வாகன வரிசை உள்ளதாக பயணி தகவல்.',
+      reasonEn: 'Commuter reported a long vehicle queue near the gate.',
+      reasonTa: 'கேட் அருகே நீண்ட வாகன வரிசை உள்ளதாக பயணி தகவல்.',
+      reasonKn: 'ಗೇಟ್ ಬಳಿ ದೊಡ್ಡ ವಾಹನಗಳ ಸಾಲು ಇದೆ ಎಂದು ಪ್ರಯಾಣಿಕರ ವರದಿ.',
+      reasonTe: 'గేట్ దగ్గర పొడవైన వాహనాల క్యూ ఉందని ప్రయాణికుల రిపోర్ట్.',
     };
   }
 
@@ -251,11 +255,25 @@ export function fuseGateSignals(params: {
       crowd.latestMinutesAgo === 0
         ? 'இப்போதுதான்'
         : `${crowd.latestMinutesAgo} நிமி. முன்`;
+    const minsLabelKn =
+      crowd.latestMinutesAgo === 0
+        ? 'ಈಗಷ್ಟೇ'
+        : `${crowd.latestMinutesAgo} ನಿಮಿ. ಹಿಂದೆ`;
+    const minsLabelTe =
+      crowd.latestMinutesAgo === 0
+        ? 'ఇప్పుడే'
+        : `${crowd.latestMinutesAgo} నిమి. క్రితం`;
 
     const nearTagEn = crowd.hasNearGateReport ? 'Verified near gate' : 'Commuter report';
     const nearTagTa = crowd.hasNearGateReport
       ? 'கேட் அருகிலிருந்து உறுதி'
       : 'பயணி தகவல்';
+    const nearTagKn = crowd.hasNearGateReport
+      ? 'ಗೇಟ್ ಬಳಿ ದೃಢೀಕೃತ'
+      : 'ಪ್ರಯಾಣಿಕರ ವರದಿ';
+    const nearTagTe = crowd.hasNearGateReport
+      ? 'గేట్ దగ్గర నిర్ధారణ'
+      : 'ప్రయాణికుల రిపోర్ట్';
 
     return {
       state: crowd.status,
@@ -263,6 +281,8 @@ export function fuseGateSignals(params: {
       primarySource: 'commuter',
       sourceBadgeEn: `${nearTagEn} · ${minsLabelEn}`,
       sourceBadgeTa: `${nearTagTa} · ${minsLabelTa}`,
+      sourceBadgeKn: `${nearTagKn} · ${minsLabelKn}`,
+      sourceBadgeTe: `${nearTagTe} · ${minsLabelTe}`,
       expectedChangeIso:
         crowd.status === 'CLOSED'
           ? activeClosure?.endIso ?? null
@@ -296,6 +316,12 @@ export function fuseGateSignals(params: {
       sourceBadgeTa: hasLive
         ? 'நேரடி ரயில் நிலவரம்'
         : 'ஓசூர் ரயில் அட்டவணை கணிப்பு',
+      sourceBadgeKn: hasLive
+        ? 'ನೇರ ರೈಲು ಟ್ರ್ಯಾಕಿಂಗ್'
+        : 'ಹೊಸೂರು ರೈಲು ವೇಳಾಪಟ್ಟಿ ಅಂದಾಜು',
+      sourceBadgeTe: hasLive
+        ? 'లైవ్ రైలు ట్రాకింగ్'
+        : 'హోసూరు రైలు షెడ్యూల్ అంచనా',
       expectedChangeIso: activeClosure.endIso,
       minutesUntilChange: minutesToActiveReopen,
       activeClosure,
@@ -306,7 +332,7 @@ export function fuseGateSignals(params: {
     };
   }
 
-  // Priority 3: Unexpected Traffic Stall Across LC 104 (Freight/Shunting Proxy)
+  // Priority 3: Unexpected Traffic Stall Across Gate (Freight/Shunting Proxy)
   if (isTrafficStalled(traffic)) {
     return {
       state: 'CLOSED',
@@ -314,6 +340,8 @@ export function fuseGateSignals(params: {
       primarySource: 'traffic_stall',
       sourceBadgeEn: 'Traffic stalled across gate (possible freight/closure)',
       sourceBadgeTa: 'கேட் அருகே கடும் நெரிசல் (சரக்கு ரயில் / கேட் மூடப்பட்டிருக்கலாம்)',
+      sourceBadgeKn: 'ಗೇಟ್ ಬಳಿ ವಾಹನ ನಿಂತಿದೆ (ಗೂಡ್ಸ್ ರೈಲು / ಗೇಟ್ ಮುಚ್ಚಿರಬಹುದು)',
+      sourceBadgeTe: 'గేట్ దగ్గర ట్రాఫిక్ ఆగిపోయింది (గూడ్స్ రైలు / గేట్ మూసి ఉండవచ్చు)',
       expectedChangeIso: null,
       minutesUntilChange: null,
       activeClosure: null,
@@ -341,6 +369,12 @@ export function fuseGateSignals(params: {
       sourceBadgeTa: hasLive
         ? `நேரடி ரயில் நெருங்குகிறது · ~${minutesToNextClosure} நிமிடத்தில் மூடப்படும்`
         : `அட்டவணை ரயில் · ~${minutesToNextClosure} நிமிடத்தில் மூடப்படும்`,
+      sourceBadgeKn: hasLive
+        ? `ರೈಲು ಸಮೀಪಿಸುತ್ತಿದೆ · ~${minutesToNextClosure} ನಿಮಿ. ನಲ್ಲಿ ಮುಚ್ಚಲಿದೆ`
+        : `ನಿಗದಿತ ರೈಲು · ~${minutesToNextClosure} ನಿಮಿ. ನಲ್ಲಿ ಮುಚ್ಚಲಿದೆ`,
+      sourceBadgeTe: hasLive
+        ? `రైలు సమీపిస్తోంది · ~${minutesToNextClosure} నిమి. లో మూసివేయబడుతుంది`
+        : `షెడ్యూల్ రైలు · ~${minutesToNextClosure} నిమి. లో మూసివేయబడుతుంది`,
       expectedChangeIso: nextClosure.startIso,
       minutesUntilChange: minutesToNextClosure,
       activeClosure: null,
@@ -363,6 +397,12 @@ export function fuseGateSignals(params: {
     sourceBadgeTa: hasLiveTraffic
       ? 'தற்போது ரயில் இல்லை · போக்குவரத்து சீராக உள்ளது'
       : 'தற்போது ரயில் இல்லை · அட்டவணை கணிப்பு',
+    sourceBadgeKn: hasLiveTraffic
+      ? 'ರೈಲು ಇಲ್ಲ · ಟ್ರಾಫಿಕ್ ಸುಗಮವಾಗಿ ಸಾಗುತ್ತಿದೆ'
+      : 'ರೈಲು ಇಲ್ಲ · ವೇಳಾಪಟ್ಟಿ ಅಂದಾಜು',
+    sourceBadgeTe: hasLiveTraffic
+      ? 'రైలు లేదు · ట్రాఫిక్ సాఫీగా సాగుతోంది'
+      : 'రైలు లేదు · షెడ్యూల్ అంచనా',
     expectedChangeIso: nextClosure?.startIso ?? null,
     minutesUntilChange: minutesToNextClosure,
     activeClosure: null,

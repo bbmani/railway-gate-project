@@ -6,6 +6,7 @@ import hsraScheduleJson from '@/data/hsra-schedule.json';
 import type { GateConfig, Locale, TrainSchedule } from '@/types/gate';
 import { planCrossingSlot } from '@/lib/engine/trip-planner';
 import { formatIstClock } from '@/lib/engine/time';
+import { pickLocale } from '@/lib/i18n/translations';
 
 interface TripPlannerCardProps {
   gate: GateConfig;
@@ -13,10 +14,38 @@ interface TripPlannerCardProps {
 }
 
 const ROUTINE_PRESETS = [
-  { id: 'drop', time: '08:00', labelEn: 'School Drop 8:00', labelTa: 'பள்ளி காலை 8:00' },
-  { id: 'office', time: '08:45', labelEn: 'Office 8:45', labelTa: 'அலுவலகம் 8:45' },
-  { id: 'pickup', time: '15:15', labelEn: 'School Pickup 3:15', labelTa: 'பள்ளி மாலை 3:15' },
-  { id: 'evening', time: '18:05', labelEn: 'Evening 6:05', labelTa: 'மாலை 6:05' },
+  {
+    id: 'drop',
+    time: '08:00',
+    labelEn: 'School Drop 8:00',
+    labelTa: 'பள்ளி காலை 8:00',
+    labelKn: 'ಶಾಲೆ ಬೆಳಿಗ್ಗೆ 8:00',
+    labelTe: 'స్కూల్ ఉదయం 8:00',
+  },
+  {
+    id: 'office',
+    time: '08:45',
+    labelEn: 'Office 8:45',
+    labelTa: 'அலுவலகம் 8:45',
+    labelKn: 'ಕಚೇರಿ 8:45',
+    labelTe: 'ఆఫీస్ 8:45',
+  },
+  {
+    id: 'pickup',
+    time: '15:15',
+    labelEn: 'School Pickup 3:15',
+    labelTa: 'பள்ளி மாலை 3:15',
+    labelKn: 'ಶಾಲೆ ಮಧ್ಯಾಹ್ನ 3:15',
+    labelTe: 'స్కూల్ మధ్యాహ్నం 3:15',
+  },
+  {
+    id: 'evening',
+    time: '18:05',
+    labelEn: 'Evening 6:05',
+    labelTa: 'மாலை 6:05',
+    labelKn: 'ಸಂಜೆ 6:05',
+    labelTe: 'సాయంత్రం 6:05',
+  },
 ];
 
 const SCHEDULES = hsraScheduleJson as TrainSchedule[];
@@ -48,7 +77,12 @@ export function TripPlannerCard({ gate, locale }: TripPlannerCardProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
           <CalendarCheck2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          {locale === 'ta' ? 'பயண நேரத் திட்டமிடல்' : 'Plan a Crossing Slot'}
+          {pickLocale(locale, {
+            en: 'Plan a Crossing Slot',
+            ta: 'பயண நேரத் திட்டமிடல்',
+            kn: 'ದಾಟುವ ಸಮಯ ಯೋಜಿಸಿ',
+            te: 'క్రాసింగ్ సమయం ప్లాన్ చేయండి',
+          })}
         </h3>
 
         <div className="inline-flex rounded-full border border-slate-200/80 bg-slate-100/80 p-0.5 text-[11px] font-bold dark:border-white/10 dark:bg-white/[0.06]">
@@ -61,7 +95,12 @@ export function TripPlannerCard({ gate, locale }: TripPlannerCardProps) {
                 : 'text-slate-500 dark:text-slate-400'
             }`}
           >
-            {locale === 'ta' ? 'இன்று' : 'Today'}
+            {pickLocale(locale, {
+              en: 'Today',
+              ta: 'இன்று',
+              kn: 'ಇಂದು',
+              te: 'ఈరోజు',
+            })}
           </button>
           <button
             type="button"
@@ -72,7 +111,12 @@ export function TripPlannerCard({ gate, locale }: TripPlannerCardProps) {
                 : 'text-slate-500 dark:text-slate-400'
             }`}
           >
-            {locale === 'ta' ? 'நாளை' : 'Tomorrow'}
+            {pickLocale(locale, {
+              en: 'Tomorrow',
+              ta: 'நாளை',
+              kn: 'ನಾಳೆ',
+              te: 'రేపు',
+            })}
           </button>
         </div>
       </div>
@@ -92,7 +136,12 @@ export function TripPlannerCard({ gate, locale }: TripPlannerCardProps) {
                   : 'border-slate-200 bg-slate-50/80 text-slate-600 hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300'
               }`}
             >
-              {locale === 'ta' ? preset.labelTa : preset.labelEn}
+              {pickLocale(locale, {
+                en: preset.labelEn,
+                ta: preset.labelTa,
+                kn: preset.labelKn,
+                te: preset.labelTe,
+              })}
             </button>
           );
         })}
@@ -119,15 +168,30 @@ export function TripPlannerCard({ gate, locale }: TripPlannerCardProps) {
           )}
           <div className="min-w-0 flex-1">
             <p className="text-xs font-extrabold sm:text-sm">
-              {locale === 'ta' ? plan.headlineTa : plan.headlineEn}
+              {pickLocale(locale, {
+                en: plan.headlineEn,
+                ta: plan.headlineTa,
+                kn: plan.headlineKn,
+                te: plan.headlineTe,
+              })}
             </p>
             <p className="mt-1 text-xs leading-relaxed opacity-90">
-              {locale === 'ta' ? plan.detailTa : plan.detailEn}
+              {pickLocale(locale, {
+                en: plan.detailEn,
+                ta: plan.detailTa,
+                kn: plan.detailKn,
+                te: plan.detailTe,
+              })}
             </p>
 
             {plan.rushWindow && (
               <p className="mt-1.5 text-[11px] font-semibold opacity-85">
-                {locale === 'ta' ? plan.rushWindow.noteTa : plan.rushWindow.noteEn}
+                {pickLocale(locale, {
+                  en: plan.rushWindow.noteEn,
+                  ta: plan.rushWindow.noteTa,
+                  kn: plan.rushWindow.noteKn,
+                  te: plan.rushWindow.noteTe,
+                })}
               </p>
             )}
 

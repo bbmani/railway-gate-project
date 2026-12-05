@@ -63,23 +63,31 @@ export async function getAllGates(): Promise<{
       return { gates: GATES, backend: 'memory' };
     }
 
-    const dbGates: GateConfig[] = data.map((row) => ({
-      id: row.id,
-      code: row.code,
-      nameEn: row.name_en,
-      nameTa: row.name_ta,
-      landmarkEn: row.landmark_en,
-      landmarkTa: row.landmark_ta,
-      lat: row.lat,
-      lng: row.lng,
-      stationCode: row.station_code,
-      sideOfStation: row.side_of_station,
-      approachOffsetMin: row.approach_offset_min,
-      departOffsetMin: row.depart_offset_min,
-      closureBeforeMin: row.closure_before_min,
-      closureAfterMin: row.closure_after_min,
-      isActive: row.is_active,
-    }));
+    const staticById = new Map(GATES.map((g) => [g.id, g]));
+    const dbGates: GateConfig[] = data.map((row) => {
+      const staticMatch = staticById.get(row.id);
+      return {
+        id: row.id,
+        code: row.code,
+        nameEn: row.name_en,
+        nameTa: row.name_ta,
+        nameKn: staticMatch?.nameKn,
+        nameTe: staticMatch?.nameTe,
+        landmarkEn: row.landmark_en,
+        landmarkTa: row.landmark_ta,
+        landmarkKn: staticMatch?.landmarkKn,
+        landmarkTe: staticMatch?.landmarkTe,
+        lat: row.lat,
+        lng: row.lng,
+        stationCode: row.station_code,
+        sideOfStation: row.side_of_station,
+        approachOffsetMin: row.approach_offset_min,
+        departOffsetMin: row.depart_offset_min,
+        closureBeforeMin: row.closure_before_min,
+        closureAfterMin: row.closure_after_min,
+        isActive: row.is_active,
+      };
+    });
 
     // Merge any newly configured gates from src/data/gates.ts and seed them idempotently
     const dbIds = new Set(dbGates.map((g) => g.id));

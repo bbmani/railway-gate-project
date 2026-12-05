@@ -2,6 +2,7 @@
 
 import { MapPin } from 'lucide-react';
 import type { ComputedTrainCrossing, GateConfig, Locale } from '@/types/gate';
+import { pickLocale } from '@/lib/i18n/translations';
 
 interface TrainTrackRadarProps {
   train: ComputedTrainCrossing;
@@ -22,20 +23,39 @@ export function TrainTrackRadar({
   locale,
   compact = false,
 }: TrainTrackRadarProps) {
+  const aekLabel = pickLocale(locale, {
+    en: 'Anekal Rd',
+    ta: 'ஆனேக்கல்',
+    kn: 'ಆನೇಕಲ್ ರಸ್ತೆ',
+    te: 'ఆనేకల్ రోడ్',
+  });
+  const hsraLabel = pickLocale(locale, {
+    en: 'Hosur',
+    ta: 'ஓசூர்',
+    kn: 'ಹೊಸೂರು',
+    te: 'హోసూరు',
+  });
+  const kmlmLabel = pickLocale(locale, {
+    en: 'Kelamangalam',
+    ta: 'கேளமங்கலம்',
+    kn: 'ಕೆಲಮಂಗಲಂ',
+    te: 'కెళమంగళం',
+  });
+
   // Ordered nodes from North (Bengaluru side) -> South (Salem side)
   const nodes =
     gate.sideOfStation === 'north'
       ? [
-          { code: 'AEK', label: locale === 'ta' ? 'ஆனேக்கல்' : 'Anekal Rd', isGate: false, pos: 6 },
+          { code: 'AEK', label: aekLabel, isGate: false, pos: 6 },
           { code: gate.code, label: gate.code, isGate: true, pos: 46 },
-          { code: 'HSRA', label: locale === 'ta' ? 'ஓசூர்' : 'Hosur', isGate: false, pos: 68 },
-          { code: 'KMLM', label: locale === 'ta' ? 'கேளமங்கலம்' : 'Kelamangalam', isGate: false, pos: 94 },
+          { code: 'HSRA', label: hsraLabel, isGate: false, pos: 68 },
+          { code: 'KMLM', label: kmlmLabel, isGate: false, pos: 94 },
         ]
       : [
-          { code: 'AEK', label: locale === 'ta' ? 'ஆனேக்கல்' : 'Anekal Rd', isGate: false, pos: 6 },
-          { code: 'HSRA', label: locale === 'ta' ? 'ஓசூர்' : 'Hosur', isGate: false, pos: 34 },
+          { code: 'AEK', label: aekLabel, isGate: false, pos: 6 },
+          { code: 'HSRA', label: hsraLabel, isGate: false, pos: 34 },
           { code: gate.code, label: gate.code, isGate: true, pos: 56 },
-          { code: 'KMLM', label: locale === 'ta' ? 'கேளமங்கலம்' : 'Kelamangalam', isGate: false, pos: 94 },
+          { code: 'KMLM', label: kmlmLabel, isGate: false, pos: 94 },
         ];
 
   const gatePos = nodes.find((n) => n.isGate)?.pos ?? 50;
@@ -127,7 +147,12 @@ export function TrainTrackRadar({
         <p className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
           <MapPin className="h-3.5 w-3.5 shrink-0" />
           <span>
-            {locale === 'ta' ? 'தற்போதைய இடம்: ' : 'Live train position: '}
+            {pickLocale(locale, {
+              en: 'Live train position: ',
+              ta: 'தற்போதைய இடம்: ',
+              kn: 'ರೈಲಿನ ಪ್ರಸ್ತುತ ಸ್ಥಳ: ',
+              te: 'రైలు ప్రస్తుత స్థానం: ',
+            })}
             {train.currentLocation}
           </span>
         </p>

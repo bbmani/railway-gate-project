@@ -2,7 +2,7 @@
 
 import { Car, ChevronRight } from 'lucide-react';
 import type { Locale, TrafficSnapshot } from '@/types/gate';
-import { TRANSLATIONS } from '@/lib/i18n/translations';
+import { pickLocale, TRANSLATIONS } from '@/lib/i18n/translations';
 
 interface TrafficTileProps {
   gateCode: string;
@@ -60,7 +60,12 @@ export function TrafficTile({
 
       <div className="my-2.5">
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          {locale === 'ta' ? `${gateCode} போக்குவரத்து` : `${gateCode} Traffic`}
+          {pickLocale(locale, {
+            en: `${gateCode} Traffic`,
+            ta: `${gateCode} போக்குவரத்து`,
+            kn: `${gateCode} ಟ್ರಾಫಿಕ್`,
+            te: `${gateCode} ట్రాఫిక్`,
+          })}
         </p>
         <div className="mt-0.5 flex items-baseline gap-1">
           <span className="font-mono text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white sm:text-3xl">
@@ -87,7 +92,12 @@ export function TrafficTile({
             {t.trafficFreeFlowLabel}: {Math.round(traffic.freeFlowSpeedKmh)}
           </span>
           <span className="font-semibold text-sky-600 dark:text-sky-400">
-            {locale === 'ta' ? 'வரைபடம்' : 'Map'}
+            {pickLocale(locale, {
+              en: 'Map',
+              ta: 'வரைபடம்',
+              kn: 'ನಕ್ಷೆ',
+              te: 'మ్యాప్',
+            })}
           </span>
         </p>
       </div>

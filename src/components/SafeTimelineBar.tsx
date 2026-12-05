@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { CalendarClock } from 'lucide-react';
 import type { Locale, TimelineSegment } from '@/types/gate';
-import { TRANSLATIONS } from '@/lib/i18n/translations';
+import { pickLocale, TRANSLATIONS } from '@/lib/i18n/translations';
 import { formatIstClock } from '@/lib/engine/time';
 
 interface SafeTimelineBarProps {
@@ -14,9 +14,28 @@ interface SafeTimelineBarProps {
 function formatDuration(mins: number, locale: Locale): string {
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  if (h === 0) return locale === 'ta' ? `${m} நிமி.` : `${m}m`;
-  if (m === 0) return locale === 'ta' ? `${h} மணி` : `${h}h`;
-  return locale === 'ta' ? `${h}ம ${m}நி` : `${h}h ${m}m`;
+  if (h === 0) {
+    return pickLocale(locale, {
+      en: `${m}m`,
+      ta: `${m} நிமி.`,
+      kn: `${m} ನಿಮಿ.`,
+      te: `${m} నిమి.`,
+    });
+  }
+  if (m === 0) {
+    return pickLocale(locale, {
+      en: `${h}h`,
+      ta: `${h} மணி`,
+      kn: `${h} ಗಂ.`,
+      te: `${h} గం.`,
+    });
+  }
+  return pickLocale(locale, {
+    en: `${h}h ${m}m`,
+    ta: `${h}ம ${m}நி`,
+    kn: `${h}ಗಂ ${m}ನಿ`,
+    te: `${h}గం ${m}ని`,
+  });
 }
 
 export function SafeTimelineBar({ segments, locale }: SafeTimelineBarProps) {
@@ -112,9 +131,12 @@ export function SafeTimelineBar({ segments, locale }: SafeTimelineBarProps) {
 
           {selected.trains.length >= 2 && (
             <div className="mt-2 rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-500/25 dark:bg-amber-400/15 dark:text-amber-200">
-              {locale === 'ta'
-                ? `⚠️ ${selected.trains.length} ரயில்கள் அடுத்தடுத்து — இடையில் கேட் திறக்க வாய்ப்பு குறைவு`
-                : `⚠️ Back-to-back ${selected.trains.length} trains — gate likely stays closed between them`}
+              {pickLocale(locale, {
+                en: `⚠️ Back-to-back ${selected.trains.length} trains — gate likely stays closed between them`,
+                ta: `⚠️ ${selected.trains.length} ரயில்கள் அடுத்தடுத்து — இடையில் கேட் திறக்க வாய்ப்பு குறைவு`,
+                kn: `⚠️ ${selected.trains.length} ರೈಲುಗಳು ಒಂದರ ಹಿಂದೆ ಒಂದು — ನಡುವೆ ಗೇಟ್ ತೆರೆಯುವ ಸಾಧ್ಯತೆ ಕಡಿಮೆ`,
+                te: `⚠️ ${selected.trains.length} రైళ్లు వరుసగా — మధ్యలో గేట్ తెరిచే అవకాశం తక్కువ`,
+              })}
             </div>
           )}
 

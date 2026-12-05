@@ -17,7 +17,7 @@ import type {
   ReportReasonTag,
   ReportStatus,
 } from '@/types/gate';
-import { TRANSLATIONS } from '@/lib/i18n/translations';
+import { pickLocale, TRANSLATIONS } from '@/lib/i18n/translations';
 
 interface CheckInBarProps {
   gateId: string;
@@ -40,8 +40,20 @@ function formatMinutesAgo(iso: string, locale: Locale): string {
     0,
     Math.round((Date.now() - Date.parse(iso)) / 60000)
   );
-  if (diffMin === 0) return locale === 'ta' ? 'இப்போது' : 'just now';
-  return locale === 'ta' ? `${diffMin} நிமி. முன்` : `${diffMin}m ago`;
+  if (diffMin === 0) {
+    return pickLocale(locale, {
+      en: 'just now',
+      ta: 'இப்போது',
+      kn: 'ಈಗಷ್ಟೇ',
+      te: 'ఇప్పుడే',
+    });
+  }
+  return pickLocale(locale, {
+    en: `${diffMin}m ago`,
+    ta: `${diffMin} நிமி. முன்`,
+    kn: `${diffMin} ನಿಮಿ. ಹಿಂದೆ`,
+    te: `${diffMin} నిమి. క్రితం`,
+  });
 }
 
 export function CheckInBar({
@@ -153,9 +165,12 @@ export function CheckInBar({
         {onlineCount !== null && onlineCount > 0 && (
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-300">
             <Users className="h-3 w-3" />
-            {locale === 'ta'
-              ? `${onlineCount} பேர் நேரலையில்`
-              : `${onlineCount} checking live`}
+            {pickLocale(locale, {
+              en: `${onlineCount} checking live`,
+              ta: `${onlineCount} பேர் நேரலையில்`,
+              kn: `${onlineCount} ಮಂದಿ ನೇರವಾಗಿ ನೋಡುತ್ತಿದ್ದಾರೆ`,
+              te: `${onlineCount} మంది లైవ్‌లో చూస్తున్నారు`,
+            })}
           </span>
         )}
       </div>
@@ -164,9 +179,12 @@ export function CheckInBar({
         <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-800 ring-1 ring-sky-500/20 dark:bg-sky-400/10 dark:text-sky-200">
           <Award className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
           <span>
-            {locale === 'ta'
-              ? `நீங்கள் இதுவரை ${contributionCount} நேரடி தகவல்களை பகிர்ந்து ஓசூர் பயணிகளுக்கு உதவியுள்ளீர்கள்!`
-              : `Community helper · You've shared ${contributionCount} live update${contributionCount > 1 ? 's' : ''} for Hosur commuters!`}
+            {pickLocale(locale, {
+              en: `Community helper · You've shared ${contributionCount} live update${contributionCount > 1 ? 's' : ''} for Hosur commuters!`,
+              ta: `நீங்கள் இதுவரை ${contributionCount} நேரடி தகவல்களை பகிர்ந்து ஓசூர் பயணிகளுக்கு உதவியுள்ளீர்கள்!`,
+              kn: `ನೀವು ಇದುವರೆಗೆ ${contributionCount} ನೇರ ಮಾಹಿತಿ ಹಂಚಿಕೊಂಡು ಹೊಸೂರು ಪ್ರಯಾಣಿಕರಿಗೆ ಸಹಾಯ ಮಾಡಿದ್ದೀರಿ!`,
+              te: `మీరు ఇప్పటివరకు ${contributionCount} లైవ్ అప్‌డేట్లు షేర్ చేసి హోసూరు ప్రయాణికులకు సహాయం చేశారు!`,
+            })}
           </span>
         </div>
       )}
@@ -293,12 +311,18 @@ export function CheckInBar({
                     >
                       <ThumbsUp className="h-2.5 w-2.5" />
                       {rep.reportedStatus === 'CLOSED'
-                        ? locale === 'ta'
-                          ? 'இன்னும் மூடியுள்ளது'
-                          : 'Still closed'
-                        : locale === 'ta'
-                          ? 'உறுதி'
-                          : 'Confirm'}
+                        ? pickLocale(locale, {
+                            en: 'Still closed',
+                            ta: 'இன்னும் மூடியுள்ளது',
+                            kn: 'ಇನ್ನೂ ಮುಚ್ಚಿದೆ',
+                            te: 'ఇంకా మూసి ఉంది',
+                          })
+                        : pickLocale(locale, {
+                            en: 'Confirm',
+                            ta: 'உறுதி',
+                            kn: 'ದೃಢೀಕರಿಸಿ',
+                            te: 'నిర్ధారించు',
+                          })}
                     </button>
                   )}
                 </div>

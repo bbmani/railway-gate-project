@@ -11,7 +11,7 @@ import {
   Sun,
 } from 'lucide-react';
 import type { Locale, WeatherSnapshot } from '@/types/gate';
-import { describeWeatherCode } from '@/lib/i18n/translations';
+import { describeWeatherCode, pickLocale } from '@/lib/i18n/translations';
 
 interface WeatherTileProps {
   weather: WeatherSnapshot;
@@ -53,7 +53,12 @@ export function WeatherTile({
 
       <div className="my-2.5">
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          {locale === 'ta' ? 'ஓசூர் வானிலை' : 'Hosur Climate'}
+          {pickLocale(locale, {
+            en: 'Hosur Climate',
+            ta: 'ஓசூர் வானிலை',
+            kn: 'ಹೊಸೂರು ಹವಾಮಾನ',
+            te: 'హోసూరు వాతావరణం',
+          })}
         </p>
         <div className="mt-0.5 flex items-baseline gap-1.5">
           <span className="font-mono text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white sm:text-3xl">
@@ -80,7 +85,12 @@ export function WeatherTile({
               : 'text-slate-400'
           }`}
         >
-          {locale === 'ta' ? `மழை ${maxRainProb}%` : `${maxRainProb}% rain`}
+          {pickLocale(locale, {
+            en: `${maxRainProb}% rain`,
+            ta: `மழை ${maxRainProb}%`,
+            kn: `ಮಳೆ ${maxRainProb}%`,
+            te: `వర్షం ${maxRainProb}%`,
+          })}
         </span>
       </div>
     </button>

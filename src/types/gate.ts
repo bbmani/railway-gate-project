@@ -1,4 +1,6 @@
-export type Locale = 'en' | 'ta';
+export type Locale = 'en' | 'ta' | 'kn' | 'te';
+
+export type LocalizedText = Record<Locale, string>;
 
 export type GateState = 'OPEN' | 'CLOSING_SOON' | 'CLOSED';
 export type ConfidenceLevel = 'HIGH' | 'MEDIUM' | 'LOW';
@@ -16,8 +18,12 @@ export interface GateConfig {
   code: string;
   nameEn: string;
   nameTa: string;
+  nameKn?: string;
+  nameTe?: string;
   landmarkEn: string;
   landmarkTa: string;
+  landmarkKn?: string;
+  landmarkTe?: string;
   lat: number;
   lng: number;
   stationCode: string;
@@ -150,6 +156,8 @@ export interface QueueClearanceInfo {
   estimatedMinutes: number;
   reasonEn: string;
   reasonTa: string;
+  reasonKn: string;
+  reasonTe: string;
 }
 
 export interface FusionResult {
@@ -158,6 +166,8 @@ export interface FusionResult {
   primarySource: 'commuter' | 'live_rail' | 'schedule' | 'traffic_stall' | 'clear';
   sourceBadgeEn: string;
   sourceBadgeTa: string;
+  sourceBadgeKn: string;
+  sourceBadgeTe: string;
   expectedChangeIso: string | null;
   minutesUntilChange: number | null;
   activeClosure: MergedClosureWindow | null;
@@ -171,10 +181,16 @@ export interface CommuteVerdict {
   level: 'GO' | 'CAUTION' | 'WAIT';
   headlineEn: string;
   headlineTa: string;
+  headlineKn: string;
+  headlineTe: string;
   detailEn: string;
   detailTa: string;
+  detailKn: string;
+  detailTe: string;
   rainNoteEn: string | null;
   rainNoteTa: string | null;
+  rainNoteKn: string | null;
+  rainNoteTe: string | null;
 }
 
 export interface GateDashboardPayload {

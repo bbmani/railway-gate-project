@@ -10,7 +10,11 @@ import {
 } from '@/lib/engine/crossing-windows';
 import { fuseGateSignals } from '@/lib/engine/gate-fusion';
 import { generateCommuteVerdict } from '@/lib/engine/verdict';
-import { TRANSLATIONS } from '@/lib/i18n/translations';
+import {
+  isSupportedLocale,
+  pickLocale,
+  TRANSLATIONS,
+} from '@/lib/i18n/translations';
 import { HeaderBar } from './HeaderBar';
 import { DetailSheet } from './DetailSheet';
 import { AnimatedBackground } from './AnimatedBackground';
@@ -103,8 +107,9 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
   useEffect(() => {
     try {
       const savedLocale = localStorage.getItem('hosur-gate-locale');
-      if (savedLocale === 'en' || savedLocale === 'ta') {
+      if (isSupportedLocale(savedLocale)) {
         setLocale(savedLocale);
+        document.documentElement.lang = savedLocale;
       }
 
       const savedTheme = localStorage.getItem('hosur-gate-theme');
@@ -126,16 +131,14 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
     }
   }, []);
 
-  const handleToggleLocale = useCallback(() => {
-    setLocale((prev) => {
-      const next: Locale = prev === 'en' ? 'ta' : 'en';
-      try {
-        localStorage.setItem('hosur-gate-locale', next);
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+  const handleSelectLocale = useCallback((next: Locale) => {
+    setLocale(next);
+    document.documentElement.lang = next;
+    try {
+      localStorage.setItem('hosur-gate-locale', next);
+    } catch {
+      // ignore
+    }
   }, []);
 
   const handleToggleTheme = useCallback(() => {
@@ -241,31 +244,39 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
   > = {
     gate: {
       title: `${data.gate.code} · ${t.gateStates[data.fusion.state]}`,
-      subtitle:
-        locale === 'ta'
-          ? '4-சிக்னல் பகுப்பாய்வு விவரங்கள்'
-          : '4-Signal Gate Status Breakdown',
+      subtitle: pickLocale(locale, {
+        en: '4-Signal Gate Status Breakdown',
+        ta: '4-சிக்னல் பகுப்பாய்வு விவரங்கள்',
+        kn: '4-ಸಿಗ್ನಲ್ ಗೇಟ್ ಸ್ಥಿತಿ ವಿವರಗಳು',
+        te: '4-సిగ్నల్ గేట్ స్థితి వివరాలు',
+      }),
     },
     trains: {
       title: t.scheduleTitle,
-      subtitle:
-        locale === 'ta'
-          ? 'ஓசூர் (HSRA) வழியாக செல்லும் அனைத்து ரயில்களும்'
-          : 'Estimated LC 104 crossing & closure windows',
+      subtitle: pickLocale(locale, {
+        en: `Estimated ${data.gate.code} crossing & closure windows`,
+        ta: 'ஓசூர் (HSRA) வழியாக செல்லும் அனைத்து ரயில்களும்',
+        kn: `${data.gate.code} ಅಂದಾಜು ರೈಲು ದಾಟುವ ಮತ್ತು ಮುಚ್ಚುವ ಸಮಯಗಳು`,
+        te: `${data.gate.code} అంచనా రైలు క్రాసింగ్ & మూసివేత సమయాలు`,
+      }),
     },
     traffic: {
       title: t.trafficTitle,
-      subtitle:
-        locale === 'ta'
-          ? 'நேரடி TomTom போக்குவரத்து வரைபடம்'
-          : 'Interactive Leaflet + TomTom Live Traffic Flow',
+      subtitle: pickLocale(locale, {
+        en: 'Interactive Leaflet + TomTom Live Traffic Flow',
+        ta: 'நேரடி TomTom போக்குவரத்து வரைபடம்',
+        kn: 'ನೇರ TomTom ಟ್ರಾಫಿಕ್ ನಕ್ಷೆ',
+        te: 'లైవ్ TomTom ట్రాఫిక్ మ్యాప్',
+      }),
     },
     weather: {
       title: t.weatherTitle,
-      subtitle:
-        locale === 'ta'
-          ? 'தற்போதைய வானிலை மற்றும் அடுத்த 6 மணி மழை கணிப்பு'
-          : 'Current Hosur conditions & 6-hour rain forecast',
+      subtitle: pickLocale(locale, {
+        en: 'Current Hosur conditions & 6-hour rain forecast',
+        ta: 'தற்போதைய வானிலை மற்றும் அடுத்த 6 மணி மழை கணிப்பு',
+        kn: 'ಪ್ರಸ್ತುತ ಹೊಸೂರು ಹವಾಮಾನ ಮತ್ತು 6 ಗಂಟೆಗಳ ಮಳೆ ಮುನ್ಸೂಚನೆ',
+        te: 'ప్రస్తుత హోసూరు వాతావరణం & 6 గంటల వర్ష సూచన',
+      }),
     },
     checkin: {
       title: t.checkInTitle,
@@ -289,7 +300,7 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
           onSelectGate={handleSelectGate}
           dashboardData={data}
           locale={locale}
-          onToggleLocale={handleToggleLocale}
+          onSelectLocale={handleSelectLocale}
           isDark={isDark}
           onToggleTheme={handleToggleTheme}
           secondsSinceUpdate={secondsSinceUpdate}

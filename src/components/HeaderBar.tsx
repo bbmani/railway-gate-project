@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
+  Globe,
   LocateFixed,
   Moon,
   RefreshCw,
@@ -11,7 +12,13 @@ import {
   TrainFront,
 } from 'lucide-react';
 import type { GateConfig, GateDashboardPayload, Locale } from '@/types/gate';
-import { TRANSLATIONS } from '@/lib/i18n/translations';
+import {
+  getGateLandmark,
+  getGateName,
+  LOCALE_OPTIONS,
+  pickLocale,
+  TRANSLATIONS,
+} from '@/lib/i18n/translations';
 import { formatIstClock, haversineMeters } from '@/lib/engine/time';
 import { VoiceBriefingButton } from './VoiceBriefingButton';
 
@@ -21,7 +28,7 @@ interface HeaderBarProps {
   onSelectGate: (gateId: string) => void;
   dashboardData: GateDashboardPayload;
   locale: Locale;
-  onToggleLocale: () => void;
+  onSelectLocale: (locale: Locale) => void;
   isDark: boolean;
   onToggleTheme: () => void;
   secondsSinceUpdate: number;
@@ -35,7 +42,7 @@ export function HeaderBar({
   onSelectGate,
   dashboardData,
   locale,
-  onToggleLocale,
+  onSelectLocale,
   isDark,
   onToggleTheme,
   secondsSinceUpdate,
@@ -46,9 +53,11 @@ export function HeaderBar({
   const [clockText, setClockText] = useState(() =>
     formatIstClock(new Date().toISOString())
   );
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [gateMenuOpen, setGateMenuOpen] = useState(false);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [locatingNearest, setLocatingNearest] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const gateMenuRef = useRef<HTMLDivElement>(null);
+  const langMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -58,15 +67,19 @@ export function HeaderBar({
   }, []);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!gateMenuOpen && !langMenuOpen) return;
     const handleOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
+      const target = e.target as Node;
+      if (gateMenuRef.current && !gateMenuRef.current.contains(target)) {
+        setGateMenuOpen(false);
+      }
+      if (langMenuRef.current && !langMenuRef.current.contains(target)) {
+        setLangMenuOpen(false);
       }
     };
     window.addEventListener('mousedown', handleOutside);
     return () => window.removeEventListener('mousedown', handleOutside);
-  }, [menuOpen]);
+  }, [gateMenuOpen, langMenuOpen]);
 
   function handleFindNearest() {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return;
@@ -91,7 +104,7 @@ export function HeaderBar({
           onSelectGate(best.id);
         }
         setLocatingNearest(false);
-        setMenuOpen(false);
+        setGateMenuOpen(false);
       },
       () => {
         setLocatingNearest(false);
@@ -100,16 +113,19 @@ export function HeaderBar({
     );
   }
 
+  const activeLocaleOption =
+    LOCALE_OPTIONS.find((opt) => opt.code === locale) ?? LOCALE_OPTIONS[0];
+
   return (
     <header className="relative z-30 w-full shrink-0 px-4 pt-3 pb-2 sm:px-6 sm:pt-4">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
         {/* Left: Liquid Glass Multi-Gate Switcher */}
-        <div ref={menuRef} className="relative min-w-0">
+        <div ref={gateMenuRef} className="relative min-w-0">
           <button
             type="button"
-            onClick={() => allGates.length > 1 && setMenuOpen((o) => !o)}
+            onClick={() => allGates.length > 1 && setGateMenuOpen((o) => !o)}
             className="group flex min-w-0 items-center gap-3 rounded-2xl text-left transition"
-            aria-expanded={menuOpen}
+            aria-expanded={gateMenuOpen}
             aria-haspopup="listbox"
           >
             <div className="liquid-glass-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-slate-900 dark:text-sky-300">
@@ -118,7 +134,7 @@ export function HeaderBar({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <h1 className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white sm:text-lg">
-                  {locale === 'ta' ? gate.nameTa : gate.nameEn}
+                  {getGateName(gate, locale)}
                 </h1>
                 <span className="hidden rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-bold tracking-wide text-slate-700 dark:bg-white/10 dark:text-slate-200 sm:inline-flex">
                   {gate.code}
@@ -126,18 +142,18 @@ export function HeaderBar({
                 {allGates.length > 1 && (
                   <ChevronDown
                     className={`h-4 w-4 shrink-0 text-slate-500 transition-transform dark:text-slate-400 ${
-                      menuOpen ? 'rotate-180' : ''
+                      gateMenuOpen ? 'rotate-180' : ''
                     }`}
                   />
                 )}
               </div>
               <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                {locale === 'ta' ? gate.landmarkTa : gate.landmarkEn}
+                {getGateLandmark(gate, locale)}
               </p>
             </div>
           </button>
 
-          {menuOpen && allGates.length > 1 && (
+          {gateMenuOpen && allGates.length > 1 && (
             <div
               role="listbox"
               aria-label="Select Hosur Railway Gate"
@@ -145,9 +161,12 @@ export function HeaderBar({
             >
               <div className="mb-1.5 flex items-center justify-between px-2 pt-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {locale === 'ta'
-                    ? 'ஓசூர் ரயில்வே கேட்டுகள்'
-                    : 'Hosur Railway Gates'}
+                  {pickLocale(locale, {
+                    en: 'Hosur Railway Gates',
+                    ta: 'ஓசூர் ரயில்வே கேட்டுகள்',
+                    kn: 'ಹೊಸೂರು ರೈಲ್ವೆ ಗೇಟ್‌ಗಳು',
+                    te: 'హోసూరు రైల్వే గేట్లు',
+                  })}
                 </span>
                 <button
                   type="button"
@@ -158,9 +177,12 @@ export function HeaderBar({
                   <LocateFixed className="h-3 w-3" />
                   {locatingNearest
                     ? '...'
-                    : locale === 'ta'
-                      ? 'அருகிலுள்ள கேட்'
-                      : 'Nearest'}
+                    : pickLocale(locale, {
+                        en: 'Nearest',
+                        ta: 'அருகிலுள்ள கேட்',
+                        kn: 'ಹತ್ತಿರದ ಗೇಟ್',
+                        te: 'సమీప గేట్',
+                      })}
                 </button>
               </div>
 
@@ -175,7 +197,7 @@ export function HeaderBar({
                       aria-selected={selected}
                       onClick={() => {
                         onSelectGate(g.id);
-                        setMenuOpen(false);
+                        setGateMenuOpen(false);
                       }}
                       className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition ${
                         selected
@@ -189,11 +211,11 @@ export function HeaderBar({
                             {g.code}
                           </span>
                           <span className="truncate text-xs font-bold">
-                            {locale === 'ta' ? g.nameTa : g.nameEn}
+                            {getGateName(g, locale)}
                           </span>
                         </div>
                         <p className="truncate text-[10px] text-slate-500 dark:text-slate-400">
-                          {locale === 'ta' ? g.landmarkTa : g.landmarkEn}
+                          {getGateLandmark(g, locale)}
                         </p>
                       </div>
                       {selected && (
@@ -216,14 +238,59 @@ export function HeaderBar({
 
           <VoiceBriefingButton data={dashboardData} locale={locale} />
 
-          <button
-            type="button"
-            onClick={onToggleLocale}
-            aria-label="Toggle language between English and Tamil"
-            className="liquid-glass-pill rounded-full px-3 py-1.5 text-xs font-bold text-slate-800 transition hover:scale-[1.03] active:scale-[0.97] dark:text-slate-100"
-          >
-            {locale === 'en' ? 'தமிழ்' : 'EN'}
-          </button>
+          {/* 4-Language Liquid Glass Selector (EN / தமிழ் / ಕನ್ನಡ / తెలుగు) */}
+          <div ref={langMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setLangMenuOpen((o) => !o)}
+              aria-expanded={langMenuOpen}
+              aria-haspopup="listbox"
+              aria-label="Select display language"
+              className="liquid-glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-bold text-slate-800 transition hover:scale-[1.03] active:scale-[0.97] dark:text-slate-100 sm:px-3"
+            >
+              <Globe className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+              <span>{activeLocaleOption.shortLabel}</span>
+              <ChevronDown
+                className={`h-3 w-3 text-slate-500 transition-transform dark:text-slate-400 ${
+                  langMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {langMenuOpen && (
+              <div
+                role="listbox"
+                aria-label="Choose language"
+                className="liquid-glass-sheet absolute top-full right-0 z-50 mt-2 w-40 overflow-hidden rounded-2xl p-1.5"
+              >
+                {LOCALE_OPTIONS.map((opt) => {
+                  const active = opt.code === locale;
+                  return (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => {
+                        onSelectLocale(opt.code);
+                        setLangMenuOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-bold transition ${
+                        active
+                          ? 'bg-sky-500/15 text-sky-800 dark:bg-sky-400/20 dark:text-sky-200'
+                          : 'text-slate-700 hover:bg-slate-200/60 dark:text-slate-200 dark:hover:bg-white/10'
+                      }`}
+                    >
+                      <span>{opt.nativeName}</span>
+                      {active && (
+                        <Check className="h-3.5 w-3.5 text-sky-600 dark:text-sky-300" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <button
             type="button"

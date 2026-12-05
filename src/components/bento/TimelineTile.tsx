@@ -2,7 +2,7 @@
 
 import { CalendarClock, ChevronRight } from 'lucide-react';
 import type { Locale, TimelineSegment } from '@/types/gate';
-import { TRANSLATIONS } from '@/lib/i18n/translations';
+import { pickLocale, TRANSLATIONS } from '@/lib/i18n/translations';
 import { formatIstClock } from '@/lib/engine/time';
 import { getActiveRushWindow } from '@/lib/engine/trip-planner';
 
@@ -49,12 +49,18 @@ export function TimelineTile({
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {closureCount === 0
-                ? locale === 'ta'
-                  ? 'அடுத்த 6 மணி நேரத்திற்கு மூடல் இல்லை'
-                  : 'No predicted closures in next 6 hours'
-                : locale === 'ta'
-                  ? `${closureCount} மூடல் நேரங்கள் கணிக்கப்பட்டுள்ளன`
-                  : `${closureCount} closure window${closureCount > 1 ? 's' : ''} predicted`}
+                ? pickLocale(locale, {
+                    en: 'No predicted closures in next 6 hours',
+                    ta: 'அடுத்த 6 மணி நேரத்திற்கு மூடல் இல்லை',
+                    kn: 'ಮುಂದಿನ 6 ಗಂಟೆಗಳಲ್ಲಿ ಯಾವುದೇ ಮುಚ್ಚುವಿಕೆ ಇಲ್ಲ',
+                    te: 'తదుపరి 6 గంటల్లో మూసివేత అంచనా లేదు',
+                  })
+                : pickLocale(locale, {
+                    en: `${closureCount} closure window${closureCount > 1 ? 's' : ''} predicted`,
+                    ta: `${closureCount} மூடல் நேரங்கள் கணிக்கப்பட்டுள்ளன`,
+                    kn: `${closureCount} ಮುಚ್ಚುವ ಸಮಯ(ಗಳು) ಅಂದಾಜಿಸಲಾಗಿದೆ`,
+                    te: `${closureCount} మూసివేత సమయాలు అంచనా వేయబడ్డాయి`,
+                  })}
             </p>
           </div>
         </div>
@@ -62,14 +68,22 @@ export function TimelineTile({
         <div className="flex items-center gap-1.5">
           {activeRush && (
             <span className="hidden rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-700 ring-1 ring-indigo-500/25 dark:bg-indigo-400/20 dark:text-indigo-200 sm:inline-flex">
-              {locale === 'ta' ? activeRush.labelTa : activeRush.labelEn}
+              {pickLocale(locale, {
+                en: activeRush.labelEn,
+                ta: activeRush.labelTa,
+                kn: activeRush.labelKn,
+                te: activeRush.labelTe,
+              })}
             </span>
           )}
           {multiTrainBlocks > 0 && (
             <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-500/25 dark:bg-amber-400/20 dark:text-amber-300">
-              {locale === 'ta'
-                ? `${multiTrainBlocks} நீண்ட மூடல்`
-                : `${multiTrainBlocks} back-to-back`}
+              {pickLocale(locale, {
+                en: `${multiTrainBlocks} back-to-back`,
+                ta: `${multiTrainBlocks} நீண்ட மூடல்`,
+                kn: `${multiTrainBlocks} ಒಂದರ ಹಿಂದೆ ಒಂದು`,
+                te: `${multiTrainBlocks} వరుస రైళ్లు`,
+              })}
             </span>
           )}
           <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5" />
@@ -103,7 +117,12 @@ export function TimelineTile({
             <span>{formatIstClock(segments[0].startIso)}</span>
             {nextClosed && (
               <span className="truncate px-2 text-rose-600 dark:text-rose-400">
-                {locale === 'ta' ? 'அடுத்த மூடல்: ' : 'Next: '}
+                {pickLocale(locale, {
+                  en: 'Next: ',
+                  ta: 'அடுத்த மூடல்: ',
+                  kn: 'ಮುಂದಿನದು: ',
+                  te: 'తదుపరి: ',
+                })}
                 {formatIstClock(nextClosed.startIso)} –{' '}
                 {formatIstClock(nextClosed.endIso)}
               </span>
@@ -125,7 +144,12 @@ export function TimelineTile({
           </span>
         </div>
         <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-          {locale === 'ta' ? 'நேரத் திட்டம் ›' : 'Plan a trip ›'}
+          {pickLocale(locale, {
+            en: 'Plan a trip ›',
+            ta: 'நேரத் திட்டம் ›',
+            kn: 'ಪ್ರಯಾಣ ಯೋಜಿಸಿ ›',
+            te: 'ట్రిప్ ప్లాన్ ›',
+          })}
         </span>
       </div>
     </button>
