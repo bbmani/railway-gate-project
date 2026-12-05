@@ -131,7 +131,7 @@ export function CheckInTile({
         ) : (
           <span className="truncate text-slate-400">
             {locale === 'ta'
-              ? 'சரக்கு ரயில் / GPS விருப்பங்களுக்கு ›'
+              ? 'சரக்கு ரயில் & GPS உறுதிப்பாடு'
               : 'Freight tags & GPS verify'}
           </span>
         )}
@@ -140,7 +140,7 @@ export function CheckInTile({
           onClick={onOpenDetail}
           className="shrink-0 font-semibold text-sky-600 hover:underline dark:text-sky-400"
         >
-          {locale === 'ta' ? 'மேலும்' : 'More ›'}
+          {locale === 'ta' ? 'மேலும் ›' : 'More ›'}
         </button>
       </div>
     </div>

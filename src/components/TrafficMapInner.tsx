@@ -23,7 +23,6 @@ export default function TrafficMapInner({
   useEffect(() => {
     if (!containerRef.current) return;
 
-    // Clean up prior instance on theme/gate change
     if (mapRef.current) {
       mapRef.current.remove();
       mapRef.current = null;
@@ -37,28 +36,39 @@ export default function TrafficMapInner({
     });
     mapRef.current = map;
 
-    const baseTileUrl = isDark
-      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-
-    L.tileLayer(baseTileUrl, {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      maxZoom: 19,
-    }).addTo(map);
-
-    // Overlay TomTom live traffic flow tiles if public key is configured
     const tomtomKey = process.env.NEXT_PUBLIC_TOMTOM_API_KEY;
+
+    // Prefer TomTom basic main/night street tiles (uses existing key, crisp dark/light modes);
+    // fall back to OpenStreetMap standard tiles if no TomTom key is configured.
     if (tomtomKey) {
+      const style = isDark ? 'night' : 'main';
       L.tileLayer(
-        `https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(
+        `https://api.tomtom.com/map/1/tile/basic/${style}/{z}/{x}/{y}.png?key=${encodeURIComponent(
+          tomtomKey
+        )}`,
+        {
+          attribution: '&copy; TomTom',
+          maxZoom: 19,
+        }
+      ).addTo(map);
+
+      // Bold live TomTom Traffic Flow overlay on top of the street map
+      L.tileLayer(
+        `https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.png?thickness=10&key=${encodeURIComponent(
           tomtomKey
         )}`,
         {
           attribution: '&copy; TomTom Traffic',
           maxZoom: 19,
-          opacity: 0.82,
+          opacity: 0.9,
+          zIndex: 10,
         }
       ).addTo(map);
+    } else {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(map);
     }
 
     const markerColor =
@@ -103,7 +113,7 @@ export default function TrafficMapInner({
   return (
     <div
       ref={containerRef}
-      className="h-60 w-full rounded-xl border border-slate-200 dark:border-slate-800 sm:h-64"
+      className="h-64 w-full rounded-2xl border border-slate-200 dark:border-slate-800 sm:h-72"
     />
   );
 }
