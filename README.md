@@ -36,7 +36,7 @@ npm run dev
 ## Supabase Database Setup (One-Time)
 
 1. Open your Supabase Dashboard → **SQL Editor**.
-2. Copy and run the contents of [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql).
+2. Copy and run [`supabase/migrations/001_init.sql`](supabase/migrations/001_init.sql), followed by [`supabase/migrations/002_hosur_gates.sql`](supabase/migrations/002_hosur_gates.sql).
 3. In **Project Settings → API Keys**, use the modern **Publishable** (`sb_publishable_...`) and **Secret** (`sb_secret_...`) keys (no legacy JWT keys required).
 
 *(Note: Even before running the SQL migration, the app runs gracefully using an in-memory fallback store.)*
