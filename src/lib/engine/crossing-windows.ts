@@ -115,6 +115,7 @@ function computeSingleCrossing(
     delayMinutes,
     isLive,
     isCancelled,
+    currentLocation: live?.currentLocation ?? null,
     statusText: live?.statusText ?? null,
   };
 }

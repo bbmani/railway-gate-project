@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { Moon, RefreshCw, Sun, TrainFront } from 'lucide-react';
-import type { GateConfig, Locale } from '@/types/gate';
+import type { GateConfig, GateDashboardPayload, Locale } from '@/types/gate';
 import { TRANSLATIONS } from '@/lib/i18n/translations';
 import { formatIstClock } from '@/lib/engine/time';
+import { VoiceBriefingButton } from './VoiceBriefingButton';
 
 interface HeaderBarProps {
   gate: GateConfig;
+  dashboardData: GateDashboardPayload;
   locale: Locale;
   onToggleLocale: () => void;
   isDark: boolean;
@@ -19,6 +21,7 @@ interface HeaderBarProps {
 
 export function HeaderBar({
   gate,
+  dashboardData,
   locale,
   onToggleLocale,
   isDark,
@@ -68,6 +71,8 @@ export function HeaderBar({
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
             <span>{clockText} IST</span>
           </div>
+
+          <VoiceBriefingButton data={dashboardData} locale={locale} />
 
           <button
             type="button"

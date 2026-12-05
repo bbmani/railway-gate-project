@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { ArrowDownRight, ArrowUpRight, Clock, Train } from 'lucide-react';
-import type { ComputedTrainCrossing, Locale } from '@/types/gate';
+import type { ComputedTrainCrossing, GateConfig, Locale } from '@/types/gate';
 import { TRANSLATIONS } from '@/lib/i18n/translations';
 import { formatIstClock } from '@/lib/engine/time';
+import { TrainTrackRadar } from './TrainTrackRadar';
 
 interface NextTrainCardProps {
+  gate: Pick<GateConfig, 'code' | 'sideOfStation'>;
   nextTrain: ComputedTrainCrossing | null;
   locale: Locale;
 }
@@ -22,7 +24,7 @@ function formatCountdown(targetIso: string, nowMs: number): string {
   return `${mins}m ${String(secs).padStart(2, '0')}s`;
 }
 
-export function NextTrainCard({ nextTrain, locale }: NextTrainCardProps) {
+export function NextTrainCard({ gate, nextTrain, locale }: NextTrainCardProps) {
   const t = TRANSLATIONS[locale];
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -119,6 +121,13 @@ export function NextTrainCard({ nextTrain, locale }: NextTrainCardProps) {
               </p>
             </div>
           </div>
+
+          <TrainTrackRadar
+            train={nextTrain}
+            gate={gate}
+            nowMs={nowMs}
+            locale={locale}
+          />
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs dark:bg-slate-800/60">
             <span className="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">

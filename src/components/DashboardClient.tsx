@@ -181,6 +181,7 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
       <div className="relative z-10 flex flex-1 flex-col lg:min-h-0">
         <HeaderBar
           gate={data.gate}
+          dashboardData={data}
           locale={locale}
           onToggleLocale={handleToggleLocale}
           isDark={isDark}
@@ -207,6 +208,7 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
             {/* Tile 2: Next Train Countdown */}
             <div className="col-span-2 lg:col-span-6 lg:row-span-1">
               <NextTrainTile
+                gate={data.gate}
                 nextTrain={data.fusion.nextTrain}
                 totalTodayCount={data.todayTrains.length}
                 locale={locale}
@@ -289,7 +291,11 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
 
         {activeSheet === 'trains' && (
           <div className="space-y-4">
-            <NextTrainCard nextTrain={data.fusion.nextTrain} locale={locale} />
+            <NextTrainCard
+              gate={data.gate}
+              nextTrain={data.fusion.nextTrain}
+              locale={locale}
+            />
             <TrainScheduleList
               trains={data.todayTrains}
               nextTrainNumber={data.fusion.nextTrain?.trainNumber ?? null}

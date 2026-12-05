@@ -74,6 +74,7 @@ export interface ComputedTrainCrossing {
   delayMinutes: number;
   isLive: boolean;
   isCancelled: boolean;
+  currentLocation: string | null;
   statusText: string | null;
 }
 
