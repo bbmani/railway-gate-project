@@ -17,6 +17,12 @@ import {
 import { fuseGateSignals } from '../gate-fusion';
 import { generateCommuteVerdict } from '../verdict';
 import { haversineMeters } from '../time';
+import {
+  estimateTravelToGate,
+  evaluateCanIMakeIt,
+  getAlternateDetours,
+  HOSUR_ORIGIN_PRESETS,
+} from '../commute-eta';
 
 const lc104 = GATES[0];
 const schedules = hsraScheduleJson as TrainSchedule[];
@@ -330,5 +336,55 @@ describe('Commute Verdict & Geo Helpers', () => {
     const dist = haversineMeters(12.7263, 77.8145, 12.7184, 77.8229);
     expect(dist).toBeGreaterThan(1000);
     expect(dist).toBeLessThan(1500);
+  });
+
+  it('evaluates personalized ETA verdict and recommends detour during long closures', () => {
+    const now = new Date('2026-12-05T11:50:00+05:30'); // 10m before 20642 closure
+    const { allCrossings } = computeTrainCrossings(lc104, schedules, {}, now);
+    const merged = mergeClosureWindows(allCrossings);
+    const fusion = fuseGateSignals({
+      mergedWindows: merged,
+      allCrossings,
+      reports: [],
+      traffic: null,
+      now,
+    });
+
+    const sipcot = HOSUR_ORIGIN_PRESETS.find((p) => p.id === 'sipcot-1')!;
+    const travel = estimateTravelToGate({
+      originLat: sipcot.lat,
+      originLng: sipcot.lng,
+      gate: lc104,
+      traffic: null,
+    });
+    expect(travel.etaMinutes).toBeGreaterThan(0);
+
+    const makeIt = evaluateCanIMakeIt({
+      etaMinutes: 4,
+      distanceKm: 1.5,
+      fusion,
+    });
+    expect(makeIt.status).toBe('MAKE_IT');
+
+    const tooLate = evaluateCanIMakeIt({
+      etaMinutes: 13,
+      distanceKm: 4.5,
+      fusion,
+    });
+    expect(tooLate.status).toBe('WAIT_OR_DETOUR');
+
+    // During active back-to-back evening closure, Ring Rd ROB detour should be flagged recommended
+    const evening = new Date('2026-12-05T18:00:00+05:30');
+    const eveningCrossings = computeTrainCrossings(lc104, schedules, {}, evening);
+    const eveningMerged = mergeClosureWindows(eveningCrossings.allCrossings);
+    const eveningFusion = fuseGateSignals({
+      mergedWindows: eveningMerged,
+      allCrossings: eveningCrossings.allCrossings,
+      reports: [],
+      traffic: null,
+      now: evening,
+    });
+    const detours = getAlternateDetours(lc104, eveningFusion);
+    expect(detours.some((d) => d.recommended)).toBe(true);
   });
 });

@@ -18,6 +18,7 @@ import { SafeTimelineBar } from './SafeTimelineBar';
 import { TrafficMapCard } from './TrafficMapCard';
 import { WeatherCard } from './WeatherCard';
 import { TrainScheduleList } from './TrainScheduleList';
+import { CommuteAdvisorCard } from './CommuteAdvisorCard';
 
 interface DashboardClientProps {
   initialPayload: GateDashboardPayload;
@@ -268,14 +269,22 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
         subtitle={activeSheet ? sheetMeta[activeSheet].subtitle : undefined}
       >
         {activeSheet === 'gate' && (
-          <GateSignalDetail
-            fusion={data.fusion}
-            verdict={data.verdict}
-            traffic={data.traffic}
-            weather={data.weather}
-            recentReports={data.recentReports}
-            locale={locale}
-          />
+          <div className="space-y-4">
+            <CommuteAdvisorCard
+              gate={data.gate}
+              fusion={data.fusion}
+              traffic={data.traffic}
+              locale={locale}
+            />
+            <GateSignalDetail
+              fusion={data.fusion}
+              verdict={data.verdict}
+              traffic={data.traffic}
+              weather={data.weather}
+              recentReports={data.recentReports}
+              locale={locale}
+            />
+          </div>
         )}
 
         {activeSheet === 'trains' && (
@@ -290,13 +299,21 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
         )}
 
         {activeSheet === 'traffic' && (
-          <TrafficMapCard
-            gate={data.gate}
-            gateState={data.fusion.state}
-            traffic={data.traffic}
-            locale={locale}
-            isDark={isDark}
-          />
+          <div className="space-y-4">
+            <TrafficMapCard
+              gate={data.gate}
+              gateState={data.fusion.state}
+              traffic={data.traffic}
+              locale={locale}
+              isDark={isDark}
+            />
+            <CommuteAdvisorCard
+              gate={data.gate}
+              fusion={data.fusion}
+              traffic={data.traffic}
+              locale={locale}
+            />
+          </div>
         )}
 
         {activeSheet === 'weather' && (
