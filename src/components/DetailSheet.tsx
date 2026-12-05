@@ -56,8 +56,8 @@ export function DetailSheet({
         className="animate-sheet-backdrop fixed inset-0 bg-slate-950/55 backdrop-blur-md"
       />
 
-      {/* Sheet Panel */}
-      <div className="animate-sheet-panel relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[32px] border border-white/20 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#111726]/95 sm:max-h-[85dvh] sm:max-w-2xl sm:rounded-[30px]">
+      {/* Liquid Glass Sheet Panel */}
+      <div className="animate-sheet-panel liquid-glass-sheet relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[32px] sm:max-h-[85dvh] sm:max-w-2xl sm:rounded-[30px]">
         {/* Mobile drag handle */}
         <div className="flex justify-center pt-3 sm:hidden">
           <span className="h-1.5 w-11 rounded-full bg-slate-300 dark:bg-slate-700" />

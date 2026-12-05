@@ -41,17 +41,17 @@ export function GateHeroTile({
   const palette = {
     OPEN: {
       surface:
-        'bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 text-white shadow-xl shadow-emerald-950/15 ring-1 ring-white/20 dark:from-emerald-600 dark:via-emerald-700 dark:to-teal-900',
+        'liquid-glass-hero bg-gradient-to-br from-emerald-500/82 via-emerald-600/80 to-teal-700/85 text-white dark:from-emerald-500/70 dark:via-emerald-700/75 dark:to-teal-900/80',
       dot: 'bg-emerald-200',
     },
     CLOSING_SOON: {
       surface:
-        'bg-gradient-to-br from-amber-500 via-orange-500 to-orange-600 text-white shadow-xl shadow-amber-950/15 ring-1 ring-white/20 dark:from-amber-600 dark:via-orange-600 dark:to-orange-800',
+        'liquid-glass-hero bg-gradient-to-br from-amber-500/84 via-orange-500/82 to-orange-600/86 text-white dark:from-amber-500/72 dark:via-orange-600/76 dark:to-orange-800/82',
       dot: 'bg-amber-200',
     },
     CLOSED: {
       surface:
-        'bg-gradient-to-br from-rose-500 via-rose-600 to-red-700 text-white shadow-xl shadow-rose-950/20 ring-1 ring-white/20 dark:from-rose-600 dark:via-red-700 dark:to-red-900',
+        'liquid-glass-hero bg-gradient-to-br from-rose-500/84 via-rose-600/82 to-red-700/86 text-white dark:from-rose-600/75 dark:via-red-700/78 dark:to-red-900/84',
       dot: 'bg-rose-200',
     },
   }[fusion.state];

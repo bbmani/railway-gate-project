@@ -45,7 +45,7 @@ export function TrafficTile({
     <button
       type="button"
       onClick={onOpenDetail}
-      className="bento-tile bento-tile-interactive group flex h-full w-full flex-col justify-between border border-slate-200/80 bg-white/90 p-4 text-left shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.05] sm:p-5"
+      className="bento-tile bento-tile-interactive liquid-glass group flex h-full w-full flex-col justify-between overflow-hidden p-4 text-left sm:p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <span

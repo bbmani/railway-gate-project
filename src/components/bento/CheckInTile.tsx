@@ -68,7 +68,7 @@ export function CheckInTile({
   }
 
   return (
-    <div className="bento-tile flex h-full w-full flex-col justify-between border border-slate-200/80 bg-white/90 p-4 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.05] sm:p-5">
+    <div className="bento-tile liquid-glass flex h-full w-full flex-col justify-between overflow-hidden p-4 sm:p-5">
       <button
         type="button"
         onClick={onOpenDetail}

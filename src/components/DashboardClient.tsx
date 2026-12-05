@@ -5,6 +5,7 @@ import type { GateDashboardPayload, Locale } from '@/types/gate';
 import { TRANSLATIONS } from '@/lib/i18n/translations';
 import { HeaderBar } from './HeaderBar';
 import { DetailSheet } from './DetailSheet';
+import { AnimatedBackground } from './AnimatedBackground';
 import { GateHeroTile, GateSignalDetail } from './bento/GateHeroTile';
 import { NextTrainTile } from './bento/NextTrainTile';
 import { TrafficTile } from './bento/TrafficTile';
@@ -129,14 +130,6 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
 
   const t = TRANSLATIONS[locale];
 
-  // Soft Apple Home ambient background tint keyed to current gate state
-  const ambientGlow =
-    data.fusion.state === 'CLOSED'
-      ? 'from-rose-500/12 via-transparent to-transparent dark:from-rose-600/18'
-      : data.fusion.state === 'CLOSING_SOON'
-        ? 'from-amber-500/14 via-transparent to-transparent dark:from-amber-500/18'
-        : 'from-emerald-500/12 via-transparent to-transparent dark:from-emerald-500/15';
-
   const sheetMeta: Record<
     Exclude<ActiveSheet, null>,
     { title: string; subtitle: string }
@@ -180,12 +173,9 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-x-hidden bg-[#f2f4f8] text-slate-900 dark:bg-[#080c14] dark:text-slate-100 lg:h-dvh lg:overflow-hidden">
-      {/* Subtle Apple Home radial ambient status aura */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] ${ambientGlow}`}
-      />
+    <div className="relative flex min-h-dvh flex-col overflow-x-hidden text-slate-900 dark:text-slate-100 lg:h-dvh lg:overflow-hidden">
+      {/* Animated state-reactive liquid aurora backdrop */}
+      <AnimatedBackground state={data.fusion.state} />
 
       <div className="relative z-10 flex flex-1 flex-col lg:min-h-0">
         <HeaderBar
@@ -199,8 +189,8 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
           onRefresh={() => void fetchLatest(true)}
         />
 
-        {/* Single-Viewport Home Assistant / Apple HomeView Bento Grid */}
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-1 pb-4 sm:px-6 sm:pb-5 lg:min-h-0">
+        {/* Single-Viewport Liquid Glass Bento Grid */}
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-1 pb-2 sm:px-6 sm:pb-3 lg:min-h-0">
           <div className="grid flex-1 grid-cols-2 gap-3 sm:gap-4 lg:min-h-0 lg:grid-cols-12 lg:grid-rows-[minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,0.85fr)]">
             {/* Tile 1: Flagship Gate Status & Verdict Hero */}
             <div className="col-span-2 lg:col-span-6 lg:row-span-2">
@@ -262,6 +252,12 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
             </div>
           </div>
         </main>
+
+        <footer className="relative z-10 shrink-0 px-4 py-2 text-center sm:px-6">
+          <p className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-medium tracking-wide text-slate-600 liquid-glass-pill dark:text-slate-300">
+            <span>Developed with ❤️ by Balaji</span>
+          </p>
+        </footer>
       </div>
 
       {/* Tap-to-Expand Apple HomeView Detail Sheet */}
