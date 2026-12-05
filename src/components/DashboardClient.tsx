@@ -20,6 +20,8 @@ import { WeatherCard } from './WeatherCard';
 import { TrainScheduleList } from './TrainScheduleList';
 import { CommuteAdvisorCard } from './CommuteAdvisorCard';
 import { TripPlannerCard } from './TripPlannerCard';
+import { useGatePresence } from '@/lib/hooks/useGatePresence';
+import { useCommuterImpact } from '@/lib/hooks/useCommuterImpact';
 
 interface DashboardClientProps {
   initialPayload: GateDashboardPayload;
@@ -43,6 +45,8 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [secondsSinceUpdate, setSecondsSinceUpdate] = useState(0);
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
+  const onlineCount = useGatePresence(data.gate.id);
+  const { reportCount, recordContribution } = useCommuterImpact();
 
   // Hydrate saved locale & theme preferences on mount
   useEffect(() => {
@@ -241,7 +245,10 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
                 gateId={data.gate.id}
                 recentReports={data.recentReports}
                 locale={locale}
+                onlineCount={onlineCount}
+                contributionCount={reportCount}
                 onReportSubmitted={() => fetchLatest(true)}
+                onContributionRecorded={recordContribution}
                 onOpenDetail={() => setActiveSheet('checkin')}
               />
             </div>
@@ -332,7 +339,10 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
             gateId={data.gate.id}
             recentReports={data.recentReports}
             locale={locale}
+            onlineCount={onlineCount}
+            contributionCount={reportCount}
             onReportSubmitted={() => fetchLatest(true)}
+            onContributionRecorded={recordContribution}
           />
         )}
 

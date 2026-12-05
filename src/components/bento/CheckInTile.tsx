@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Radio,
+  Users,
   XCircle,
 } from 'lucide-react';
 import type { GateReport, Locale, ReportStatus } from '@/types/gate';
@@ -14,7 +15,10 @@ interface CheckInTileProps {
   gateId: string;
   recentReports: GateReport[];
   locale: Locale;
+  onlineCount?: number | null;
+  contributionCount?: number;
   onReportSubmitted: () => Promise<void>;
+  onContributionRecorded?: () => void;
   onOpenDetail: () => void;
 }
 
@@ -27,7 +31,10 @@ export function CheckInTile({
   gateId,
   recentReports,
   locale,
+  onlineCount = null,
+  contributionCount = 0,
   onReportSubmitted,
+  onContributionRecorded,
   onOpenDetail,
 }: CheckInTileProps) {
   const t = TRANSLATIONS[locale];
@@ -59,6 +66,7 @@ export function CheckInTile({
         return;
       }
       setToast(locale === 'ta' ? 'பதிவானது!' : 'Reported!');
+      onContributionRecorded?.();
       await onReportSubmitted();
     } catch {
       setToast('Network error');
@@ -93,7 +101,15 @@ export function CheckInTile({
             </p>
           </div>
         </div>
-        <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5" />
+        <div className="flex items-center gap-1.5">
+          {onlineCount !== null && onlineCount > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300">
+              <Users className="h-3 w-3" />
+              {onlineCount}
+            </span>
+          )}
+          <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5" />
+        </div>
       </button>
 
       {/* Instant-tap Apple Home Scene Buttons */}
@@ -127,6 +143,12 @@ export function CheckInTile({
         {toast ? (
           <span className="truncate font-semibold text-sky-600 dark:text-sky-300">
             {toast}
+          </span>
+        ) : contributionCount > 0 ? (
+          <span className="truncate font-semibold text-emerald-700 dark:text-emerald-300">
+            {locale === 'ta'
+              ? `நீங்கள் ${contributionCount} முறை உதவியுள்ளீர்கள்`
+              : `You shared ${contributionCount} live update${contributionCount > 1 ? 's' : ''}`}
           </span>
         ) : (
           <span className="truncate text-slate-400">

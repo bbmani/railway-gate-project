@@ -2,10 +2,13 @@
 
 import { useState } from 'react';
 import {
+  Award,
   CheckCircle2,
   MapPin,
   Radio,
   ShieldCheck,
+  ThumbsUp,
+  Users,
   XCircle,
 } from 'lucide-react';
 import type {
@@ -20,7 +23,10 @@ interface CheckInBarProps {
   gateId: string;
   recentReports: GateReport[];
   locale: Locale;
+  onlineCount?: number | null;
+  contributionCount?: number;
   onReportSubmitted: () => Promise<void>;
+  onContributionRecorded?: () => void;
 }
 
 const CLOSED_REASONS: ReportReasonTag[] = [
@@ -42,7 +48,10 @@ export function CheckInBar({
   gateId,
   recentReports,
   locale,
+  onlineCount = null,
+  contributionCount = 0,
   onReportSubmitted,
+  onContributionRecorded,
 }: CheckInBarProps) {
   const t = TRANSLATIONS[locale];
   const [useGps, setUseGps] = useState(true);
@@ -75,16 +84,20 @@ export function CheckInBar({
     });
   }
 
-  async function handleSubmit(status: ReportStatus) {
+  async function handleSubmit(
+    status: ReportStatus,
+    overrideReason?: ReportReasonTag | null
+  ) {
     setSubmitting(status);
     setFeedback(null);
 
     try {
       const coords = await resolveOptionalCoords();
       const reasonTag: ReportReasonTag | undefined =
-        status === 'OPEN'
+        overrideReason ??
+        (status === 'OPEN'
           ? 'just_opened'
-          : selectedReason ?? 'train_passing';
+          : selectedReason ?? 'train_passing');
 
       const res = await fetch(`/api/gates/${encodeURIComponent(gateId)}/report`, {
         method: 'POST',
@@ -112,6 +125,7 @@ export function CheckInBar({
 
       setFeedback({ type: 'success', message: t.reportSuccess });
       setSelectedReason(null);
+      onContributionRecorded?.();
       await onReportSubmitted();
     } catch {
       setFeedback({
@@ -125,7 +139,7 @@ export function CheckInBar({
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/70">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-white">
             <Radio className="h-4 w-4 text-sky-600 dark:text-sky-400" />
@@ -135,7 +149,27 @@ export function CheckInBar({
             {t.checkInSubtitle}
           </p>
         </div>
+
+        {onlineCount !== null && onlineCount > 0 && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-300">
+            <Users className="h-3 w-3" />
+            {locale === 'ta'
+              ? `${onlineCount} பேர் நேரலையில்`
+              : `${onlineCount} checking live`}
+          </span>
+        )}
       </div>
+
+      {contributionCount > 0 && (
+        <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-800 ring-1 ring-sky-500/20 dark:bg-sky-400/10 dark:text-sky-200">
+          <Award className="h-4 w-4 shrink-0 text-sky-600 dark:text-sky-300" />
+          <span>
+            {locale === 'ta'
+              ? `நீங்கள் இதுவரை ${contributionCount} நேரடி தகவல்களை பகிர்ந்து ஓசூர் பயணிகளுக்கு உதவியுள்ளீர்கள்!`
+              : `Community helper · You've shared ${contributionCount} live update${contributionCount > 1 ? 's' : ''} for Hosur commuters!`}
+          </span>
+        </div>
+      )}
 
       {/* Optional quick reason tags for CLOSED */}
       <div className="mt-3 flex flex-wrap gap-1.5">
@@ -215,10 +249,10 @@ export function CheckInBar({
           </p>
         ) : (
           <ul className="mt-2 space-y-1.5">
-            {recentReports.slice(0, 4).map((rep) => (
+            {recentReports.slice(0, 4).map((rep, idx) => (
               <li
                 key={rep.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs dark:bg-slate-800/60"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-2 text-xs dark:bg-slate-800/60"
               >
                 <div className="flex items-center gap-1.5">
                   <span
@@ -248,6 +282,25 @@ export function CheckInBar({
                     </span>
                   )}
                   <span>{formatMinutesAgo(rep.createdAt, locale)}</span>
+                  {idx === 0 && (
+                    <button
+                      type="button"
+                      disabled={submitting !== null}
+                      onClick={() =>
+                        void handleSubmit(rep.reportedStatus, rep.reasonTag)
+                      }
+                      className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white transition hover:bg-sky-600 disabled:opacity-50 dark:bg-white/15 dark:hover:bg-sky-500"
+                    >
+                      <ThumbsUp className="h-2.5 w-2.5" />
+                      {rep.reportedStatus === 'CLOSED'
+                        ? locale === 'ta'
+                          ? 'இன்னும் மூடியுள்ளது'
+                          : 'Still closed'
+                        : locale === 'ta'
+                          ? 'உறுதி'
+                          : 'Confirm'}
+                    </button>
+                  )}
                 </div>
               </li>
             ))}
