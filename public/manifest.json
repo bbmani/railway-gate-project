@@ -1,0 +1,18 @@
+{
+  "name": "Hosur Gate Live — LC 104 Thally Road",
+  "short_name": "Hosur Gate",
+  "description": "Live railway gate status, next train crossing time, Hosur weather, and Thally Road traffic near Sishya School.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

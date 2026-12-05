@@ -1,0 +1,5 @@
+name: hosur-gate
+channels:
+  - conda-forge
+dependencies:
+  - nodejs=22
