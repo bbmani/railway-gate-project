@@ -19,6 +19,7 @@ import { TrafficMapCard } from './TrafficMapCard';
 import { WeatherCard } from './WeatherCard';
 import { TrainScheduleList } from './TrainScheduleList';
 import { CommuteAdvisorCard } from './CommuteAdvisorCard';
+import { TripPlannerCard } from './TripPlannerCard';
 
 interface DashboardClientProps {
   initialPayload: GateDashboardPayload;
@@ -336,7 +337,10 @@ export function DashboardClient({ initialPayload }: DashboardClientProps) {
         )}
 
         {activeSheet === 'timeline' && (
-          <SafeTimelineBar segments={data.timeline6h} locale={locale} />
+          <div className="space-y-4">
+            <SafeTimelineBar segments={data.timeline6h} locale={locale} />
+            <TripPlannerCard gate={data.gate} locale={locale} />
+          </div>
         )}
       </DetailSheet>
     </div>

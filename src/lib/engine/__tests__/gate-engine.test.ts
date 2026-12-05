@@ -23,6 +23,7 @@ import {
   getAlternateDetours,
   HOSUR_ORIGIN_PRESETS,
 } from '../commute-eta';
+import { getActiveRushWindow, planCrossingSlot } from '../trip-planner';
 
 const lc104 = GATES[0];
 const schedules = hsraScheduleJson as TrainSchedule[];
@@ -386,5 +387,37 @@ describe('Commute Verdict & Geo Helpers', () => {
     });
     const detours = getAlternateDetours(lc104, eveningFusion);
     expect(detours.some((d) => d.recommended)).toBe(true);
+  });
+
+  it('plans future crossing slots and detects school/SIPCOT double-impact windows', () => {
+    const now = new Date('2026-12-05T10:00:00+05:30'); // Saturday
+
+    // 18:05 hits back-to-back evening trains + SIPCOT shift rush
+    const conflictPlan = planCrossingSlot({
+      gate: lc104,
+      schedules,
+      targetDayOffset: 0,
+      targetClockHHMM: '18:05',
+      now,
+    });
+    expect(conflictPlan.status).toBe('CONFLICT');
+    expect(conflictPlan.doubleImpact).toBe(true);
+    expect(conflictPlan.recommendedBeforeIso).not.toBeNull();
+    expect(conflictPlan.recommendedAfterIso).not.toBeNull();
+
+    // 10:30 has no train and no rush
+    const clearPlan = planCrossingSlot({
+      gate: lc104,
+      schedules,
+      targetDayOffset: 0,
+      targetClockHHMM: '10:30',
+      now,
+    });
+    expect(clearPlan.status).toBe('CLEAR');
+    expect(clearPlan.doubleImpact).toBe(false);
+
+    // Sunday has no school rush
+    const sundayMorning = new Date('2026-12-06T08:15:00+05:30');
+    expect(getActiveRushWindow(sundayMorning)).toBeNull();
   });
 });

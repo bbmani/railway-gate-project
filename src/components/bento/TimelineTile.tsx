@@ -4,6 +4,7 @@ import { CalendarClock, ChevronRight } from 'lucide-react';
 import type { Locale, TimelineSegment } from '@/types/gate';
 import { TRANSLATIONS } from '@/lib/i18n/translations';
 import { formatIstClock } from '@/lib/engine/time';
+import { getActiveRushWindow } from '@/lib/engine/trip-planner';
 
 interface TimelineTileProps {
   segments: TimelineSegment[];
@@ -26,6 +27,10 @@ export function TimelineTile({
     (s) => s.type === 'CLOSED' && s.trains.length >= 2
   ).length;
   const nextClosed = segments.find((s) => s.type === 'CLOSED') ?? null;
+  const activeRush =
+    segments.length > 0
+      ? getActiveRushWindow(new Date(segments[0].startIso))
+      : null;
 
   return (
     <button
@@ -55,6 +60,11 @@ export function TimelineTile({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {activeRush && (
+            <span className="hidden rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-bold text-indigo-700 ring-1 ring-indigo-500/25 dark:bg-indigo-400/20 dark:text-indigo-200 sm:inline-flex">
+              {locale === 'ta' ? activeRush.labelTa : activeRush.labelEn}
+            </span>
+          )}
           {multiTrainBlocks > 0 && (
             <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-700 ring-1 ring-amber-500/25 dark:bg-amber-400/20 dark:text-amber-300">
               {locale === 'ta'
@@ -115,7 +125,7 @@ export function TimelineTile({
           </span>
         </div>
         <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-          {locale === 'ta' ? 'விவரங்கள் ›' : 'Inspect slots ›'}
+          {locale === 'ta' ? 'நேரத் திட்டம் ›' : 'Plan a trip ›'}
         </span>
       </div>
     </button>
